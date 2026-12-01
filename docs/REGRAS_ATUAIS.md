@@ -1,11 +1,11 @@
 # Edifício Aura — regras atuais
 
-_Gerado automaticamente a partir de motor/config.json em 30/11/2026 23:52 (horário de Brasília)._
+_Gerado automaticamente a partir de motor/config.json em 01/12/2026 00:02 (horário de Brasília)._
 _Use este texto nos vídeos explicativos: ele é igual ao que aparece no site._
 
 1. Comente AURA em qualquer post do @comenteaura e vire morador do Edifício Aura.
 2. Inquilino novo tem 30 dias grátis antes de começar a pagar aluguel.
-3. O aluguel é pago comentando AURA: em novembro, cada AURA paga 36h de aluguel.
+3. O aluguel é pago comentando AURA: em dezembro, cada AURA paga 36h de aluguel.
 4. Vale 1 AURA a cada 3 horas por pessoa. Comentar mais vezes nesse tempo não paga a mais.
 5. Escreva AURA + um número de 1 a 20 (ex.: AURA 7) para escolher seu personagem. Pode trocar quando quiser.
 6. O aluguel gasta 1 dia por dia. Dá pra guardar até 90 dias de aluguel pago.
