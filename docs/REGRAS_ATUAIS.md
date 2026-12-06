@@ -1,6 +1,6 @@
 # Edifício Aura — regras atuais
 
-_Gerado automaticamente a partir de motor/config.json em 06/12/2026 08:58 (horário de Brasília)._
+_Gerado automaticamente a partir de motor/config.json em 06/12/2026 09:08 (horário de Brasília)._
 _Use este texto nos vídeos explicativos: ele é igual ao que aparece no site._
 
 1. Comente AURA em qualquer post do @comenteaura e vire morador do Edifício Aura.
