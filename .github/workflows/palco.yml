@@ -1,0 +1,95 @@
+# Robô do PALCO DO GRITO (@comenteaura) — roda sozinho, sem depender de nenhum PC.
+# A cada 10 min: lê os comentários dos posts "PALCO DO GRITO", filtra e monta a fila.
+# Nos horários de show (12h e 16h se a fila tiver 10+, 20h com 1 ou mais) grava o Reel e POSTA no Instagram.
+# Cada execução fica ~5h50 no ar e no fim chama a próxima (corrente), igual ao motor do prédio.
+# Memória (fila, shows feitos, log) fica no ramo "palco", pasta estado/.
+# Para PARAR: cancele a execução em andamento na aba Actions.
+name: Palco do Grito
+
+on:
+  schedule:
+    - cron: "17 */3 * * *"     # reserva: religa a corrente se ela quebrar
+  workflow_dispatch:
+    inputs:
+      modo:
+        description: "normal | diagnostico (testa permissões) | ensaio (grava vídeo de teste, não posta)"
+        default: normal
+
+concurrency:
+  group: palco-grito
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  palco:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    env:
+      IG_TOKEN: ${{ secrets.IG_TOKEN }}
+      IG_DM_TOKEN: ${{ secrets.IG_DM_TOKEN }}
+      TZ: America/Sao_Paulo
+      MODO: ${{ github.event.inputs.modo || 'normal' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: palco
+          path: palco
+
+      - name: Instala ffmpeg, fontes de emoji e bibliotecas
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-noto-color-emoji > /dev/null
+          pip install -q numpy aiohttp edge-tts
+          google-chrome --version
+
+      - name: Diagnóstico (não posta)
+        if: env.MODO == 'diagnostico'
+        working-directory: palco
+        run: python3 robo.py --diagnostico
+
+      - name: Ensaio (grava vídeo de teste, não posta)
+        if: env.MODO == 'ensaio'
+        working-directory: palco
+        run: |
+          time python3 gravar_reel.py roteiro.json ensaio.mp4
+          python3 robo.py --diagnostico
+
+      - name: Guarda o vídeo do ensaio
+        if: env.MODO == 'ensaio'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ensaio
+          path: palco/saida/ensaio.mp4
+
+      - name: Roda os ciclos (a cada 10 min, por ~5h50)
+        if: env.MODO == 'normal'
+        working-directory: palco
+        run: |
+          git config user.name "palco-grito[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          FIM=$(( $(date +%s) + 345*60 ))
+          while :; do
+            INICIO=$(date +%s)
+            echo "::group::Ciclo $(date +%H:%M)"
+            python3 robo.py || echo "ciclo falhou, tenta de novo no próximo"
+            git add estado
+            if ! git diff --cached --quiet; then
+              git commit -q -m "Palco $(date +%Y-%m-%dT%H:%M)"
+              git pull -q --rebase origin palco || true
+              git push -q origin HEAD:palco || echo "não consegui guardar o estado agora"
+            fi
+            echo "::endgroup::"
+            PROXIMO=$(( INICIO + 600 ))
+            if [ $PROXIMO -ge $FIM ]; then break; fi
+            ESPERA=$(( PROXIMO - $(date +%s) ))
+            if [ $ESPERA -gt 0 ]; then sleep $ESPERA; fi
+          done
+
+      - name: Chama a próxima execução (corrente)
+        if: env.MODO == 'normal' && (success() || failure())
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run palco.yml -R "$GITHUB_REPOSITORY" --ref main -f modo=normal
