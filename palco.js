@@ -105,23 +105,55 @@ for (let a = 0; a < Math.PI * 2; a += .07) {
 /* telão */
 const telaoC = document.createElement("canvas"); telaoC.width = 1280; telaoC.height = 720;
 const telaoT = texCanvas(telaoC);
+const costas = [];   // peças que só aparecem quando a câmera está na frente delas (as costas são pretas e tapam a vista)
 {
+  const g = new THREE.Group(); cena.add(g);
   const moldura = new THREE.Mesh(new THREE.BoxGeometry(13.4, 7.9, .5), new THREE.MeshStandardMaterial({ color: 0x05070d, roughness: .4 }));
-  moldura.position.set(0, 6.2, -12); cena.add(moldura);
+  moldura.position.set(0, 6.2, -12); g.add(moldura);
   const tela = new THREE.Mesh(new THREE.PlaneGeometry(12.6, 7.1), new THREE.MeshBasicMaterial({ map: telaoT, toneMapped: false }));
-  tela.position.set(0, 6.2, -11.73); cena.add(tela);
-  for (const x of [-5, 5]) { const poste = new THREE.Mesh(new THREE.BoxGeometry(.5, 2.4, .5), ferro); poste.position.set(x, 1.2, -12); cena.add(poste); }
+  tela.position.set(0, 6.2, -11.73); g.add(tela);
+  for (const x of [-5, 5]) { const poste = new THREE.Mesh(new THREE.BoxGeometry(.5, 2.4, .5), ferro); poste.position.set(x, 1.2, -12); g.add(poste); }
+  costas.push({ g, p: v3(0, 6.2, -12), n: v3(0, 0, 1) });
 }
 /* placas laterais: PRÓXIMOS (esq.) e TEMA (dir.) */
 function placa(x, z, rotY) {
   const c = document.createElement("canvas"); c.width = 600; c.height = 1000; const t = texCanvas(c);
   const m = new THREE.Mesh(new THREE.PlaneGeometry(3.3, 5.5), new THREE.MeshBasicMaterial({ map: t, toneMapped: false }));
-  m.position.set(x, 4.4, z); m.rotation.y = rotY; cena.add(m);
+  const g = new THREE.Group(); cena.add(g);
+  m.position.set(x, 4.4, z); m.rotation.y = rotY; g.add(m);
   const fundo = new THREE.Mesh(new THREE.BoxGeometry(3.6, 5.8, .2), new THREE.MeshStandardMaterial({ color: 0x05070d }));
-  fundo.position.copy(m.position); fundo.rotation.y = rotY; fundo.translateZ(-.12); cena.add(fundo);
+  fundo.position.copy(m.position); fundo.rotation.y = rotY; fundo.translateZ(-.12); g.add(fundo);
+  costas.push({ g, p: v3(x, 4.4, z), n: v3(Math.sin(rotY), 0, Math.cos(rotY)) });
   return { c, t };
 }
 const placaFila = placa(-8.3, -8.4, .78), placaTema = placa(8.3, -8.4, -.78);
+
+/* outdoor que acompanha a câmera, sempre no fundo da arquibancada, com os gritos deste Reel */
+const outC = document.createElement("canvas"); outC.width = 1600; outC.height = 900;
+const outT = texCanvas(outC);
+const outdoor = new THREE.Group(); outdoor.scale.setScalar(.78); cena.add(outdoor);
+{
+  const tela = new THREE.Mesh(new THREE.PlaneGeometry(13, 7.3), new THREE.MeshBasicMaterial({ map: outT, toneMapped: false })); tela.position.z = .16; outdoor.add(tela);
+  const moldura = new THREE.Mesh(new THREE.BoxGeometry(13.6, 7.9, .3), new THREE.MeshStandardMaterial({ color: 0x05070d })); outdoor.add(moldura);
+  for (const x of [-4.5, 4.5]) { const pe = new THREE.Mesh(new THREE.BoxGeometry(.4, 6, .4), ferro); pe.position.set(x, -4.5, 0); outdoor.add(pe); }
+}
+let chaveOutdoor = "";
+function desenharOutdoor(i) {
+  const k = "o" + i; if (k === chaveOutdoor) return; chaveOutdoor = k;
+  const g = outC.getContext("2d"), w = 1600, h = 900;
+  const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, "#14275a"); gr.addColorStop(1, "#060b19");
+  g.fillStyle = gr; g.fillRect(0, 0, w, h); g.strokeStyle = LIME; g.lineWidth = 14; g.strokeRect(7, 7, w - 14, h - 14);
+  g.textAlign = "center"; g.textBaseline = "middle";
+  g.fillStyle = LIME; g.font = `800 96px ${FONTE}`; g.fillText("NO PALCO HOJE 🎤", w / 2, 110);
+  const lista = R.vencedores.slice(0, 5), alt = Math.min(140, 660 / Math.max(lista.length, 1));
+  lista.forEach((v, j) => {
+    const y = 230 + j * alt + alt / 2 - 40, agora = j === i;
+    if (agora) { g.fillStyle = LIME; g.beginPath(); g.roundRect(120, y - alt * .42, w - 240, alt * .84, 40); g.fill(); }
+    g.fillStyle = agora ? "#06101f" : (j < i ? "rgba(255,255,255,.45)" : "#fff");
+    g.font = `800 ${Math.round(alt * .55)}px ${FONTE}`; g.fillText(`${j + 1}º  @${v.u}`, w / 2, y + 4, w - 300);
+  });
+  outT.needsUpdate = true;
+}
 
 /* fachos de luz (cones transparentes) */
 const fachos = [];
@@ -187,9 +219,8 @@ function desenharTelao(i) {
     g.fillStyle = "rgba(255,255,255,.7)"; g.font = `700 46px ${FONTE}`; g.fillText("comente • suba na fila • grite", w / 2, 540);
   } else {
     const v = R.vencedores[i];
-    // só o lugar e o @: a frase fica no balão (no telão ela embolava atrás do balão transparente)
-    g.fillStyle = LIME; g.font = `800 120px ${FONTE}`; g.fillText(`${i + 1}º LUGAR`, w / 2, 200);
-    g.fillStyle = "#fff"; g.font = `800 104px ${FONTE}`; g.fillText(`@${v.u}`, w / 2, 380, w - 120);
+    // durante o show o telão mostra a mesma lista do outdoor (os 5 deste Reel, com quem está gritando em destaque)
+    desenharOutdoor(i); g.drawImage(outC, 0, 0, w, h);
   }
   telaoT.needsUpdate = true;
 }
@@ -262,7 +293,7 @@ function camera(t) {
     ({ pos, alvo } = orbita(t, perto));
     const s = tau - T.andar; if (s > 0 && s < G[i]) tremor = .22 * Math.exp(-s * 2.5);
     const kIn = ease((t - T_SHOW) / 1.2);    // sai da câmera da plateia para a órbita
-    if (kIn < 1) { const a = .75; pos = V(v3(Math.sin(a) * 1.5, 3.8, Math.cos(a) * 1.5), pos, kIn); alvo = V(v3(Math.sin(a + .1) * 12, 2.3, Math.cos(a + .1) * 12), alvo, kIn); }
+    if (kIn < 1) { const a = .75, kA = ease(clamp((t - T_SHOW) / .5)); pos = V(v3(Math.sin(a) * 1.5, 3.8, Math.cos(a) * 1.5), pos, kIn); alvo = V(v3(Math.sin(a + .1) * 12, 2.3, Math.cos(a + .1) * 12), alvo, kA); }
   } else {
     const k = ease((t - FIM_SHOW) / T.final), o = orbita(FIM_SHOW, 0);
     pos = V(o.pos, v3(0, 15, 21), k); alvo = V(o.alvo, v3(0, 1.5, -3), k);
@@ -292,7 +323,7 @@ function balaoGrito(v, i, s) {
   const pop = back(s / .28), sai = 1 - clamp((s - G[i] + .15) / .15);
   const esc = pop * sai; if (esc <= 0) return;
   const tre = s < .9 ? Math.sin(s * 80) * 6 * (1 - s / .9) : 0;
-  ctx.save(); ctx.translate(W / 2 + tre, 560); ctx.rotate((i % 2 ? 1 : -1) * .03); ctx.scale(esc, esc);
+  ctx.save(); ctx.translate(W / 2 + tre, 470); ctx.rotate((i % 2 ? 1 : -1) * .03); ctx.scale(esc, esc);
   ctx.font = `800 88px ${FONTE}`; const ls = quebrar(ctx, v.texto, 840);
   const lh = 110, hB = ls.length * lh + 90, wB = 920;
   // balão preto translúcido (dá para ver a plateia e os nomes atrás), sem borda pesada
@@ -379,7 +410,7 @@ function quadro(t) {
   t = clamp(t, 0, TOTAL - 1e-3);
   const emShow = t >= T_SHOW && t < FIM_SHOW;
   const iAtual = emShow ? iDe(t) : -1;
-  desenharTelao(iAtual); desenharPlacas(iAtual);
+  desenharOutdoor(iAtual); desenharTelao(iAtual); desenharPlacas(iAtual);
 
   // reação da plateia (pula mais quando alguém grita)
   let reacao = .15;
@@ -420,6 +451,13 @@ function quadro(t) {
   spot.intensity = emShow ? 520 : 380;
 
   camera(t);
+  // outdoor do lado oposto à câmera, atrás da arquibancada, virado para ela
+  { const a = Math.atan2(cam.position.x, cam.position.z) + Math.PI;
+    outdoor.position.set(Math.sin(a) * 17.6, 3.9, Math.cos(a) * 17.6); outdoor.lookAt(cam.position.x * .2, 3.9, cam.position.z * .2); }
+  for (const c of costas) c.g.visible = cam.position.clone().sub(c.p).dot(c.n) > 1;
+  // nomes da plateia muito perto da câmera ficam enormes e tapam a tela: somem suavemente
+  const limiar = t < T_SHOW ? 0 : 17;   // na cena da plateia todos aparecem; com a câmera aberta só os de longe
+  for (const b of publico) if (b.tag) b.tag.material.opacity = clamp((b.g.position.distanceTo(cam.position) - limiar) / 3);
   gl.render(cena, cam);
   ctx.drawImage(gl.domElement, 0, 0, W, H);
   overlay(t);
