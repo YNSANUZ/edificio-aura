@@ -68,6 +68,8 @@ def coletar(conta, e):
     for p in conta.posts_recentes(dias=DIAS_FILA + 1):
         if MARCA not in (p.get("caption") or "").lower():
             continue
+        if p.get("permalink") and p["timestamp"] > (e.get("post_atual") or {}).get("ts", ""):
+            e["post_atual"] = {"link": p["permalink"], "ts": p["timestamp"]}   # post mais novo do palco (o site manda comentar nele)
         if not p.get("comments_count"):
             continue
         for c in conta.comentarios(p["id"]):
@@ -170,8 +172,10 @@ def main():
     salvar(e)
     # fila pública (para o site mostrar a posição de cada um, sem curtidas)
     pub = [{"pos": i + 1, "u": e["fila"][k]["u"]} for i, k in enumerate(ordenar(e))]
+    shows = [{"link": s.get("link"), "quem": s.get("quem", []), "tema": s.get("tema"), "slot": s.get("slot")} for s in e["shows"][-8:]][::-1]
     (AQUI / "estado" / "fila_publica.json").write_text(json.dumps({"atualizado": agora().isoformat(timespec="minutes"),
-        "tema": TEMAS[e["tema"] % len(TEMAS)], "fila": pub[:200]}, ensure_ascii=False), encoding="utf-8")
+        "tema": TEMAS[e["tema"] % len(TEMAS)], "post": (e.get("post_atual") or {}).get("link"),
+        "shows_horas": [[h, m] for h, m in SHOWS], "fila": pub[:200], "shows": shows}, ensure_ascii=False), encoding="utf-8")
 
 
 if __name__ == "__main__":
