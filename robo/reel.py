@@ -1,0 +1,161 @@
+"""Reel diário da Nave AURA: escolhe uma rodada oficial que já passou, grava em 1080x1920 (o próprio site,
+quadro a quadro, no modo ?reel), gera a trilha (som_nave.py), junta e POSTA no @comenteaura.
+Uso: python3 robo/reel.py <pasta-do-site> [--ensaio]   (--ensaio grava mas não posta)
+Precisa: Chrome, ffmpeg, aiohttp, numpy. Guarda o que postou em estado/reels.json (1 por dia)."""
+import asyncio, base64, functools, http.server, json, os, shutil, subprocess, sys, threading, time
+from pathlib import Path
+import aiohttp
+
+AQUI = Path(__file__).resolve().parent
+RAIZ = AQUI.parent
+ESTADO = RAIZ / "estado"
+SAIDA = RAIZ / "saida"; SAIDA.mkdir(exist_ok=True)
+QUADROS = SAIDA / "_quadros"
+sys.path.insert(0, str(AQUI))
+import instagram  # noqa: E402
+
+CHROME = os.environ.get("CHROME") or next((c for c in (r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+          shutil.which("google-chrome") or "", shutil.which("chromium") or "") if c and Path(c).exists()), "chrome")
+EXTRA = [] if os.name == "nt" else ["--no-sandbox", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--disable-dev-shm-usage"]
+PORTA_WEB, PORTA_CDP, FPS = 8793, 9335, 30
+hoje = time.strftime("%Y-%m-%d", time.gmtime(time.time() - 3 * 3600))   # dia em Brasília
+
+
+def ler(nome, padrao):
+    p = ESTADO / nome
+    return json.loads(p.read_text(encoding="utf-8")) if p.exists() else padrao
+
+
+def escolher_rodada():
+    agenda, top = ler("agenda.json", {"rodadas": []})["rodadas"], ler("top10.json", {"lista": []})["lista"]
+    agora = time.time() * 1000
+    passadas = [r for r in agenda if r["inicio"] + r["duracao"] * 1000 < agora - 60e3]
+    if not passadas:
+        return None, top
+    campeao = top[0]["nome"] if top and top[0]["vitorias"] else None
+    def nota(r):
+        res = r["resultado"]
+        return (res.get("vencedor") == campeao and campeao is not None, sum(res["esmagadas"].values()), r["inicio"])
+    return max(passadas, key=nota), top
+
+
+def servidor(pasta):
+    h = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(pasta))
+    h.log_message = lambda *a, **k: None
+    s = http.server.ThreadingHTTPServer(("127.0.0.1", PORTA_WEB), h)
+    threading.Thread(target=s.serve_forever, daemon=True).start()
+    return s
+
+
+async def gravar(url):
+    shutil.rmtree(QUADROS, ignore_errors=True); QUADROS.mkdir(parents=True)
+    proc = subprocess.Popen([CHROME, "--headless=new", f"--remote-debugging-port={PORTA_CDP}", f"--user-data-dir={SAIDA / '_chrome'}",
+                             "--no-first-run", "--hide-scrollbars", "--mute-audio", "--window-size=540,960",
+                             "--enable-webgl", "--ignore-gpu-blocklist", *EXTRA, "about:blank"])
+    try:
+        async with aiohttp.ClientSession() as sess:
+            for _ in range(60):
+                try:
+                    async with sess.get(f"http://127.0.0.1:{PORTA_CDP}/json/list") as r:
+                        alvos = [t for t in await r.json() if t["type"] == "page"]
+                        if alvos: break
+                except Exception:
+                    pass
+                await asyncio.sleep(.3)
+            async with sess.ws_connect(alvos[0]["webSocketDebuggerUrl"], max_msg_size=0) as ws:
+                nid = 0
+
+                async def cmd(method, **params):
+                    nonlocal nid
+                    nid += 1; meu = nid
+                    await ws.send_json({"id": meu, "method": method, "params": params})
+                    async for msg in ws:
+                        d = json.loads(msg.data)
+                        if d.get("id") == meu:
+                            if "error" in d: raise RuntimeError(f"{method}: {d['error']}")
+                            return d.get("result")
+
+                async def js(expr):
+                    r = await cmd("Runtime.evaluate", expression=expr, awaitPromise=True, returnByValue=True)
+                    if r.get("exceptionDetails"):
+                        raise RuntimeError(r["exceptionDetails"].get("exception", {}).get("description", r["exceptionDetails"]))
+                    return r["result"].get("value")
+
+                await cmd("Page.enable")
+                await cmd("Emulation.setDeviceMetricsOverride", width=540, height=960, deviceScaleFactor=2, mobile=False)
+                await cmd("Page.navigate", url=url)
+                for _ in range(300):
+                    await asyncio.sleep(.5)
+                    try:
+                        if await js("window.pronto === true"): break
+                        erro = await js("window.erroReel || ''")
+                        if erro: raise RuntimeError(erro)
+                    except RuntimeError:
+                        raise
+                    except Exception:
+                        pass
+                else:
+                    raise RuntimeError("a cena não carregou")
+                total, eventos = await js("window.TOTAL"), await js("window.EVENTOS")
+                n = int(total * FPS); t0 = time.time()
+                for f in range(n):
+                    await js(f"window.renderAt({f / FPS:.5f}); new Promise(r => requestAnimationFrame(() => r(1)))")
+                    shot = await cmd("Page.captureScreenshot", format="jpeg", quality=88)
+                    (QUADROS / f"{f:05d}.jpg").write_bytes(base64.b64decode(shot["data"]))
+                    if f % 150 == 0:
+                        print(f"  quadro {f}/{n}  ({time.time() - t0:.0f}s)", flush=True)
+                return total, eventos
+    finally:
+        proc.terminate()
+
+
+def legenda(rodada, top):
+    campeao = top[0]["nome"] if top and top[0]["vitorias"] else rodada["resultado"].get("vencedor")
+    linhas = []
+    if campeao:
+        linhas.append(f"👑 {campeao} é o campeão do dia na NAVE AURA!")
+    else:
+        linhas.append("⚔️ Mais uma batalha na NAVE AURA!")
+    linhas += ["", "Todo dia 30 tripulantes se enfrentam no pedra, papel e tesoura. Quem perde leva um POF e volta pro quarto 😤",
+               "", "🚀 Quer embarcar? Comente QUALQUER coisa em qualquer post e você ganha um quarto na nave.",
+               "Escreva pedra, papel ou tesoura para escolher o seu time!", "", "🔴 Batalha ao vivo: nexo.yt", "",
+               "#NaveAura #comenteaura #pedrapapeltesoura"]
+    return "\n".join(linhas)
+
+
+def main():
+    site = Path(sys.argv[1]).resolve()
+    ensaio = "--ensaio" in sys.argv
+    feitos = ler("reels.json", [])
+    if not ensaio and any(r["dia"] == hoje for r in feitos):
+        print("o Reel de hoje já foi postado"); return
+    rodada, top = escolher_rodada()
+    if not rodada:
+        print("nenhuma rodada terminada para gravar"); return
+    # o site lê os dados do robô desta pasta
+    shutil.rmtree(site / "estado", ignore_errors=True); shutil.copytree(ESTADO, site / "estado")
+    s = servidor(site)
+    try:
+        total, eventos = asyncio.run(gravar(f"http://127.0.0.1:{PORTA_WEB}/?reel={rodada['id']}&dados=/estado"))
+    finally:
+        s.shutdown()
+    (SAIDA / "_eventos.json").write_text(json.dumps({"total": total, "eventos": eventos}), encoding="utf-8")
+    subprocess.run([sys.executable, str(AQUI / "som_nave.py"), str(SAIDA / "_eventos.json"), str(SAIDA / "_som.wav")], check=True)
+    final = SAIDA / f"nave_{hoje}.mp4"
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-framerate", str(FPS), "-i", str(QUADROS / "%05d.jpg"), "-i", str(SAIDA / "_som.wav"),
+                    "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "20", "-preset", "medium", "-c:a", "aac", "-b:a", "160k",
+                    "-shortest", "-movflags", "+faststart", str(final)], check=True)
+    print("vídeo pronto:", final, f"({total:.1f}s)")
+    texto = legenda(rodada, top)
+    print(texto)
+    if ensaio:
+        return
+    conta = instagram.escolher(precisa_publicar=True)
+    mid, link = conta.postar_reel(final, texto)
+    feitos.append({"dia": hoje, "rodada": rodada["id"], "media": mid, "link": link})
+    (ESTADO / "reels.json").write_text(json.dumps(feitos[-60:], ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    print("postado:", link)
+
+
+if __name__ == "__main__":
+    main()
