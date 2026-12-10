@@ -16,7 +16,7 @@ on:
         default: normal
 
 concurrency:
-  group: palco-grito
+  group: ${{ (inputs.modo == 'diagnostico' || inputs.modo == 'ensaio') && 'palco-teste' || 'palco-grito' }}
   cancel-in-progress: false
 
 permissions:
