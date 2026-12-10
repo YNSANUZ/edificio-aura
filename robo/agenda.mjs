@@ -1,0 +1,77 @@
+// Agenda da Nave AURA: aplica o resultado das rodadas que já acabaram (fichas, Top 10)
+// e planeja as próximas rodadas (semente + inscritos). O site só reproduz o que está aqui,
+// então todo mundo vê a MESMA batalha. Uso: node robo/agenda.mjs <pasta-estado>
+import { readFileSync, writeFileSync, existsSync } from "node:fs";
+import { join } from "node:path";
+import { resultado, rng, ELEMENTOS, RESUMO, ESPERA } from "../src/sim.ts";
+
+const PASTA = process.argv[2] || "estado";
+const ler = (n, padrao) => { const p = join(PASTA, n); try { return existsSync(p) ? JSON.parse(readFileSync(p, "utf8")) : padrao; } catch { return padrao; } };
+const gravar = (n, d) => writeFileSync(join(PASTA, n), JSON.stringify(d, null, 1) + "\n");
+const agora = Date.now();
+const iso = (ms) => new Date(ms).toISOString();
+
+const trip = ler("tripulacao.json", { tripulantes: [] }).tripulantes;
+const agenda = ler("agenda.json", { rodadas: [] });
+const fichas = ler("fichas.json", {});
+let historico = ler("historico.json", []);
+const bloqueados = new Set(existsSync(join(PASTA, "bloqueados.txt"))
+  ? readFileSync(join(PASTA, "bloqueados.txt"), "utf8").split(/\r?\n/).map((s) => s.trim().toLowerCase().replace(/^@?/, "@")).filter((s) => s.length > 1) : []);
+
+const ficha = (nome) => (fichas[nome] ??= { esmagou: 0, esmagado: 0, vitorias: 0, batalhas: 0 });
+const nivel = (f) => 1 + Math.floor(Math.sqrt((f.esmagou * 10 + f.vitorias * 60 + f.batalhas * 3) / 30));
+
+// 1) rodadas que já terminaram entram nas fichas e no histórico (só depois de passarem no site, para não estragar a surpresa)
+for (const r of agenda.rodadas) {
+  if (r.aplicada || r.inicio + r.duracao * 1000 > agora) continue;
+  const res = r.resultado;
+  for (const i of r.inscritos) if (i.nome && !bloqueados.has(i.nome.toLowerCase())) ficha(i.nome).batalhas++;
+  for (const [n, e] of Object.entries(res.esmagadas)) if (!bloqueados.has(n.toLowerCase())) ficha(n).esmagou += e;
+  for (const n of res.esmagados) if (!bloqueados.has(n.toLowerCase())) ficha(n).esmagado++;
+  if (res.vencedor && !bloqueados.has(res.vencedor.toLowerCase())) ficha(res.vencedor).vitorias++;
+  historico.push({ t: r.inicio + r.duracao * 1000, vencedor: res.vencedor, esmagadas: res.esmagadas });
+  r.aplicada = true;
+}
+for (const b of bloqueados) delete fichas[b];
+historico = historico.filter((h) => h.t > agora - 7 * 864e5).map((h) => ({ ...h, vencedor: bloqueados.has(String(h.vencedor).toLowerCase()) ? null : h.vencedor,
+  esmagadas: Object.fromEntries(Object.entries(h.esmagadas).filter(([n]) => !bloqueados.has(n.toLowerCase()))) }));
+
+// 2) planeja as próximas rodadas (até 40 min à frente)
+agenda.rodadas = agenda.rodadas.filter((r) => r.inicio + (r.duracao + RESUMO + ESPERA) * 1000 > agora - 2 * 36e5);
+// rodadas que começam daqui a mais de 12 min são refeitas (assim entra quem comentou agora);
+// as mais próximas ficam como estão, porque o site pode já ter baixado a agenda
+agenda.rodadas = agenda.rodadas.filter((r) => r.inicio <= agora + 12 * 60e3);
+const tripulantes = trip.filter((t) => !bloqueados.has(t.nome.toLowerCase()));
+const reais = tripulantes.filter((t) => !t.inicial), iniciais = tripulantes.filter((t) => t.inicial);
+let ultima = agenda.rodadas[agenda.rodadas.length - 1];
+let proxima = ultima ? ultima.inicio + (ultima.duracao + RESUMO + ESPERA) * 1000 : agora + 60e3;
+if (proxima < agora + 30e3) proxima = agora + 90e3;   // o robô ficou parado: recomeça daqui a pouco
+const embaralhar = (lista, r) => { const a = [...lista]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+while (proxima < agora + 40 * 60e3) {
+  const seed = (Math.floor(proxima / 1000) * 2654435761) >>> 0, r = rng(seed ^ 0x9e3779b9);
+  // até 30 por rodada: quem comentou vem primeiro; os seguidores iniciais completam; depois figurantes
+  const escolhidos = [...embaralhar(reais, r), ...embaralhar(iniciais, r)].slice(0, 30);
+  const inscritos = escolhidos.map((t) => {
+    const f = ficha(t.nome);
+    return { nome: t.nome, el: t.el ?? ELEMENTOS[Math.floor(r() * 3)], f: nivel(f) * 1e8 + f.vitorias * 1e4 + f.esmagou, h: t.humor ?? null };
+  });
+  while (inscritos.length < 30) inscritos.push({ nome: null, el: ELEMENTOS[Math.floor(r() * 3)], f: 0, h: null });
+  const res = resultado(seed, inscritos);
+  agenda.rodadas.push({ id: iso(proxima), seed, inicio: proxima, duracao: Math.round(res.duracao * 100) / 100, inscritos, resultado: res });
+  proxima += (res.duracao + RESUMO + ESPERA) * 1000;
+}
+for (const n of Object.keys(fichas)) { const f = fichas[n]; if (!f.esmagou && !f.esmagado && !f.vitorias && !f.batalhas) delete fichas[n]; }
+
+// 3) Top 10 das últimas 24 h (vitórias, depois esmagadas)
+const soma = new Map();
+for (const h of historico) {
+  if (h.t < agora - 864e5) continue;
+  for (const [n, e] of Object.entries(h.esmagadas)) { const x = soma.get(n) ?? { v: 0, e: 0 }; x.e += e; soma.set(n, x); }
+  if (h.vencedor) { const x = soma.get(h.vencedor) ?? { v: 0, e: 0 }; x.v++; soma.set(h.vencedor, x); }
+}
+const top = [...soma].map(([nome, x]) => ({ nome, vitorias: x.v, esmagadas: x.e })).sort((a, b) => b.vitorias - a.vitorias || b.esmagadas - a.esmagadas).slice(0, 10);
+
+agenda.atualizado = iso(agora);
+gravar("agenda.json", agenda); gravar("fichas.json", fichas); gravar("historico.json", historico);
+gravar("top10.json", { atualizado: iso(agora), lista: top });
+console.log(`agenda: ${agenda.rodadas.length} rodadas (${agenda.rodadas.filter((r) => r.inicio > agora).length} futuras) · tripulantes ${tripulantes.length} (${reais.length} reais) · fichas ${Object.keys(fichas).length} · top ${top.length}`);

@@ -1,0 +1,85 @@
+"""Robô da Nave AURA: lê os comentários dos posts do @comenteaura e monta a tripulação.
+Quem comenta em QUALQUER post vira tripulante (ganha quarto e entra nas batalhas).
+Do comentário só guardamos o @, o elemento (pedra/papel/tesoura, se escreveu) e o clima (emoji).
+O texto do comentário NUNCA vai para o site. Depois chama a agenda (node robo/agenda.mjs).
+Uso: python3 robo/robo.py [--sem-instagram]"""
+import json, re, subprocess, sys, time
+from pathlib import Path
+
+AQUI = Path(__file__).resolve().parent
+RAIZ = AQUI.parent
+ESTADO = RAIZ / "estado"
+sys.path.insert(0, str(AQUI))
+import instagram  # noqa: E402
+
+DONO = "comenteaura"
+DIAS = 14   # comentários dos posts das últimas 2 semanas
+
+
+def elemento(t):
+    t = t.lower()
+    if re.search(r"🪨|\bpedra\b", t): return "pedra"
+    if re.search(r"📄|📃|🧻|\bpapel\b", t): return "papel"
+    if re.search(r"✂|\btesoura\b", t): return "tesoura"
+    return None
+
+
+def clima(t):
+    t = t.lower()
+    regras = [("bravo", r"😡|🤬|😠|raiva|[óo]dio|que saco|irritad"), ("chorando", r"😭|😢|😿|triste|chorar|chorando"),
+              ("bocejo", r"😴|🥱|cansad|sono|exaust"), ("rindo", r"😂|🤣|k{3,}|haha|rs{2,}"), ("calor", r"🥵|calor|quente"),
+              ("fa", r"🤩|😍|amo|lind"), ("chocado", r"🤯|chocad|mds|meu deus")]
+    for nome, rx in regras:
+        if re.search(rx, t): return nome
+    return None
+
+
+def ler_bloqueados():
+    arq = ESTADO / "bloqueados.txt"   # quem pediu SAIR DA NAVE: 1 @ por linha
+    if not arq.exists():
+        return set()
+    return {"@" + l.strip().lstrip("@").lower() for l in arq.read_text(encoding="utf-8").splitlines() if l.strip() and not l.startswith("#")}
+
+
+def montar_tripulacao(usar_instagram=True):
+    ESTADO.mkdir(exist_ok=True)
+    arq = ESTADO / "tripulacao.json"
+    antigo = json.loads(arq.read_text(encoding="utf-8")) if arq.exists() else {"tripulantes": []}
+    bloq = ler_bloqueados()
+    reais = {}
+    if usar_instagram:
+        conta = instagram.escolher()
+        for post in conta.posts_recentes(dias=DIAS):
+            if not post.get("comments_count"):
+                continue
+            for c in conta.comentarios(post["id"]):
+                u = (c.get("username") or "").lower()
+                if not u or u == DONO:
+                    continue
+                nome, ts, txt = "@" + u, c.get("timestamp", ""), c.get("text") or ""
+                t = reais.setdefault(nome, {"nome": nome, "el": None, "humor": None, "desde": ts, "_ultimo": ""})
+                t["desde"] = min(t["desde"], ts) if t["desde"] else ts
+                if ts >= t["_ultimo"]:   # o comentário mais novo manda (elemento e clima)
+                    t["_ultimo"] = ts
+                    t["humor"] = clima(txt)
+                    if elemento(txt): t["el"] = elemento(txt)
+                elif not t["el"] and elemento(txt):
+                    t["el"] = elemento(txt)
+    else:   # teste sem Instagram: mantém quem já estava
+        for t in antigo["tripulantes"]:
+            if not t.get("inicial"): reais[t["nome"]] = t
+    iniciais = json.loads((ESTADO / "membros_iniciais.json").read_text(encoding="utf-8"))
+    lista = sorted((t for n, t in reais.items() if n not in bloq), key=lambda t: t.get("desde", ""))
+    for t in lista: t.pop("_ultimo", None)
+    lista += [{"nome": n, "el": None, "humor": None, "inicial": True} for n in iniciais if n not in reais and n not in bloq]
+    arq.write_text(json.dumps({"atualizado": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "tripulantes": lista},
+                              ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    print(f"tripulação: {len(lista)} ({len(lista) - sum(1 for t in lista if t.get('inicial'))} comentaram)")
+
+
+if __name__ == "__main__":
+    try:
+        montar_tripulacao(usar_instagram="--sem-instagram" not in sys.argv)
+    except instagram.ErroIG as e:
+        print(f"Instagram falhou ({e}); sigo com a tripulação que já tinha")
+    subprocess.run(["node", str(AQUI / "agenda.mjs"), str(ESTADO)], check=True)
