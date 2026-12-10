@@ -65,16 +65,21 @@ def salvar(e):
 def coletar(conta, e):
     mostrados, novos = set(e["mostrados"]), 0
     fila = e["fila"]
+    arq_bloq = AQUI / "estado" / "bloqueados.txt"   # quem pediu "APAGAR MEUS DADOS": 1 @ por linha, nunca entra na fila
+    bloq = {l.strip().lstrip("@").lower() for l in arq_bloq.read_text(encoding="utf-8").splitlines()} if arq_bloq.exists() else set()
+    lidos, vistos = set(), set()
     for p in conta.posts_recentes(dias=DIAS_FILA + 1):
         if MARCA not in (p.get("caption") or "").lower():
             continue
         if p.get("permalink") and p["timestamp"] > (e.get("post_atual") or {}).get("ts", ""):
             e["post_atual"] = {"link": p["permalink"], "ts": p["timestamp"]}   # post mais novo do palco (o site manda comentar nele)
+        lidos.add(p["id"])
         if not p.get("comments_count"):
             continue
         for c in conta.comentarios(p["id"]):
             cid, u = c["id"], c.get("username") or ""
-            if not u or u == e.get("eu") or cid in mostrados:
+            vistos.add(cid)
+            if not u or u == e.get("eu") or cid in mostrados or u.lower() in bloq:
                 continue
             if cid in fila:
                 fila[cid]["curtidas"] = c.get("like_count", 0)
@@ -87,6 +92,9 @@ def coletar(conta, e):
                 continue
             fila[cid] = {"u": u, "texto": txt, "curtidas": c.get("like_count", 0), "ts": c.get("timestamp", ""), "post": p["id"]}
             novos += 1
+    # quem apagou o comentário ou pediu para sair, sai da fila
+    for cid in [k for k, v in fila.items() if (v["post"] in lidos and k not in vistos) or v["u"].lower() in bloq]:
+        del fila[cid]
     # expira gritos velhos e limita recusados guardados
     corte = (datetime.now(timezone.utc) - timedelta(days=DIAS_FILA)).strftime("%Y-%m-%dT%H:%M:%S")
     for cid in [k for k, v in fila.items() if v["ts"][:19] < corte]:
