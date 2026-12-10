@@ -1,0 +1,69 @@
+# Reel diário da NAVE AURA: todo dia às 19h30 (Brasília) grava uma batalha oficial do dia
+# (o próprio nexo.yt, quadro a quadro) com o campeão das últimas 24 h e POSTA no @comenteaura.
+# Rodar à mão: aba Actions > "Reel da Nave" > Run workflow (modo ensaio = grava e guarda o vídeo, não posta).
+name: Reel da Nave
+
+on:
+  schedule:
+    - cron: "30 22 * * *"
+  workflow_dispatch:
+    inputs:
+      modo:
+        description: "normal (posta) | ensaio (só grava)"
+        default: ensaio
+
+concurrency:
+  group: nave-reel
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  reel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      IG_TOKEN: ${{ secrets.IG_TOKEN }}
+      IG_DM_TOKEN: ${{ secrets.IG_DM_TOKEN }}
+      MODO: ${{ github.event.inputs.modo || 'normal' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          path: site
+      - uses: actions/checkout@v4
+        with:
+          ref: nave
+          path: nave
+
+      - name: Instala ffmpeg, fontes de emoji e bibliotecas
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-noto-color-emoji > /dev/null
+          pip install -q numpy aiohttp
+
+      - name: Grava (e posta, se não for ensaio)
+        working-directory: nave
+        run: |
+          if [ "$MODO" = "ensaio" ]; then python3 robo/reel.py ../site --ensaio; else python3 robo/reel.py ../site; fi
+
+      - name: Guarda o vídeo
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reel-nave
+          path: nave/saida/*.mp4
+          if-no-files-found: ignore
+
+      - name: Anota o Reel postado
+        if: env.MODO != 'ensaio'
+        working-directory: nave
+        run: |
+          git config user.name "nave-aura[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add estado/reels.json 2>/dev/null || true
+          if ! git diff --cached --quiet; then
+            git commit -q -m "Reel $(date -u +%Y-%m-%d)"
+            for i in 1 2 3; do git pull -q --rebase origin nave && git push -q origin HEAD:nave && break; sleep 5; done
+          fi
