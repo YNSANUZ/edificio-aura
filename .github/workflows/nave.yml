@@ -1,0 +1,66 @@
+# Robô da NAVE AURA (@comenteaura): roda sozinho no GitHub, sem depender de nenhum PC.
+# A cada 10 min: lê os comentários dos posts (quem comenta vira tripulante), aplica o resultado das
+# rodadas que já passaram (fichas e Top 10) e agenda as próximas batalhas, iguais para todo mundo.
+# Cada execução fica ~5h50 no ar e no fim chama a próxima (corrente).
+# Memória (tripulação, agenda, fichas, Top 10) fica no ramo "nave", pasta estado/ — o site nexo.yt lê de lá.
+# Para PARAR: desative o workflow "Nave AURA" na aba Actions.
+name: Nave AURA
+
+on:
+  schedule:
+    - cron: "23 */3 * * *"     # reserva: religa a corrente se ela quebrar
+  workflow_dispatch:
+
+concurrency:
+  group: nave-aura
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  nave:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    env:
+      IG_TOKEN: ${{ secrets.IG_TOKEN }}
+      IG_DM_TOKEN: ${{ secrets.IG_DM_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: nave
+          path: nave
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Roda os ciclos (a cada 10 min, por ~5h50)
+        working-directory: nave
+        run: |
+          git config user.name "nave-aura[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          FIM=$(( $(date +%s) + 345*60 ))
+          while :; do
+            INICIO=$(date +%s)
+            echo "::group::Ciclo $(date -u +%H:%M) UTC"
+            python3 robo/robo.py || echo "ciclo falhou, tenta de novo no próximo"
+            git add estado
+            if ! git diff --cached --quiet; then
+              git commit -q -m "Nave $(date -u +%Y-%m-%dT%H:%M)"
+              git pull -q --rebase origin nave || true
+              git push -q origin HEAD:nave || echo "não consegui guardar o estado agora"
+            fi
+            echo "::endgroup::"
+            PROXIMO=$(( INICIO + 600 ))
+            if [ $PROXIMO -ge $FIM ]; then break; fi
+            ESPERA=$(( PROXIMO - $(date +%s) ))
+            if [ $ESPERA -gt 0 ]; then sleep $ESPERA; fi
+          done
+
+      - name: Chama a próxima execução (corrente)
+        if: success() || failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run nave.yml -R "$GITHUB_REPOSITORY" --ref main
