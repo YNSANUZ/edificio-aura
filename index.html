@@ -1,173 +1,59 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Palco do Grito — @comenteaura</title>
-<meta name="description" content="Comenta teu grito no Instagram do @comenteaura. Os mais curtidos sobem no palco e gritam de verdade num Reel novo todo dia.">
-<meta property="og:title" content="🎤 Palco do Grito">
-<meta property="og:description" content="Comenta teu grito. Os mais curtidos sobem no palco e gritam de verdade.">
-<meta property="og:image" content="https://nexo.yt/palco/capa.jpg">
-<meta name="theme-color" content="#060a16">
-<link rel="icon" href="palco/icone.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&display=swap" rel="stylesheet">
-<style>
-  :root { --lima: #b9ff38; --fundo: #060a16; --azul: #14275a; --texto: #fff; --suave: rgba(255,255,255,.68); }
-  * { box-sizing: border-box; }
-  html, body { margin: 0; background: var(--fundo); color: var(--texto); font-family: "Baloo 2", "Segoe UI", system-ui, sans-serif; }
-  a { color: inherit; }
-  #bg { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 0; }
-  .veu { position: fixed; inset: 0; z-index: 1; background: linear-gradient(180deg, rgba(6,10,22,.55) 0%, rgba(6,10,22,.25) 30%, rgba(6,10,22,.82) 62%, rgba(6,10,22,.96) 100%); }
-  main { position: relative; z-index: 2; max-width: 560px; margin: 0 auto; padding: 18px 16px 40px; }
-  .topo { display: flex; justify-content: space-between; align-items: center; }
-  .marca { background: var(--lima); color: #06101f; font-weight: 800; border-radius: 999px; padding: 6px 16px; font-size: 18px; }
-  .vivo { font-weight: 800; font-size: 15px; background: rgba(4,8,20,.75); border-radius: 999px; padding: 6px 14px; }
-  .vivo::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #ff3b3b; margin-right: 7px; animation: pisca 1.2s infinite; }
-  @keyframes pisca { 50% { opacity: .25; } }
-  .heroi { min-height: 46vh; display: flex; flex-direction: column; justify-content: flex-end; padding-bottom: 10px; }
-  h1 { font-size: clamp(40px, 11vw, 62px); line-height: .98; margin: 0 0 10px; text-shadow: 0 4px 0 #06101f, 0 0 24px rgba(0,0,0,.6); }
-  h1 span { color: var(--lima); display: block; }
-  .sub { font-size: 20px; font-weight: 700; margin: 0 0 18px; color: #fff; text-shadow: 0 2px 8px #000; }
-  .botao { display: block; text-align: center; background: var(--lima); color: #06101f; font-weight: 800; font-size: 22px; text-decoration: none;
-           border-radius: 18px; padding: 16px; box-shadow: 0 8px 30px rgba(185,255,56,.35); }
-  .botao:active { transform: scale(.98); }
-  .cartao { background: rgba(10,18,40,.86); border: 2px solid rgba(185,255,56,.35); border-radius: 22px; padding: 18px; margin-top: 16px; backdrop-filter: blur(6px); }
-  .cartao h2 { margin: 0 0 10px; font-size: 22px; color: var(--lima); }
-  .linha { display: flex; gap: 12px; }
-  .linha > div { flex: 1; }
-  .rot { color: var(--suave); font-size: 14px; font-weight: 700; }
-  .grande { font-size: 24px; font-weight: 800; line-height: 1.15; }
-  .busca { display: flex; gap: 8px; }
-  .busca input { flex: 1; min-width: 0; border: 2px solid rgba(255,255,255,.25); background: rgba(0,0,0,.35); color: #fff; border-radius: 14px;
-                 padding: 12px 14px; font: 700 18px "Baloo 2", sans-serif; outline: none; }
-  .busca input:focus { border-color: var(--lima); }
-  .busca button { border: 0; background: var(--lima); color: #06101f; font: 800 18px "Baloo 2", sans-serif; border-radius: 14px; padding: 0 18px; }
-  #resp { margin-top: 10px; font-size: 18px; font-weight: 700; min-height: 1em; }
-  ol.fila { list-style: none; margin: 0; padding: 0; }
-  ol.fila li { display: flex; align-items: center; gap: 12px; padding: 8px 4px; border-bottom: 1px solid rgba(255,255,255,.08); font-size: 18px; font-weight: 700; }
-  ol.fila li b { min-width: 46px; text-align: center; background: rgba(255,255,255,.1); border-radius: 999px; padding: 2px 8px; }
-  ol.fila li.palco b { background: var(--lima); color: #06101f; }
-  ol.fila li.eu { background: rgba(185,255,56,.15); border-radius: 12px; }
-  .vazio { color: var(--suave); font-size: 18px; }
-  .passos { margin: 0; padding-left: 0; list-style: none; counter-reset: p; }
-  .passos li { counter-increment: p; display: flex; gap: 12px; align-items: flex-start; margin: 10px 0; font-size: 18px; font-weight: 600; }
-  .passos li::before { content: counter(p); background: var(--lima); color: #06101f; font-weight: 800; border-radius: 50%; min-width: 32px; height: 32px; display: grid; place-items: center; }
-  .shows a { display: block; padding: 10px 4px; border-bottom: 1px solid rgba(255,255,255,.08); text-decoration: none; font-weight: 700; font-size: 17px; }
-  .shows a span { color: var(--suave); font-weight: 600; font-size: 15px; display: block; }
-  footer { text-align: center; color: var(--suave); font-size: 14px; margin-top: 26px; }
-  footer a { margin: 0 8px; }
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Nave AURA — @comenteaura</title>
+  <meta name="description" content="A Nave AURA passa pela cidade procurando tripulantes. Comente em qualquer post do @comenteaura e ganhe um quarto com janela e um lugar na batalha de pedra, papel e tesoura.">
+  <meta name="theme-color" content="#03050b">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <script type="module" crossorigin src="/assets/index-cn45rG60.js"></script>
+  <link rel="stylesheet" crossorigin href="/assets/index-DU9CvwUI.css">
 </head>
 <body>
-<video id="bg" src="palco/fundo.mp4" poster="palco/capa.jpg" autoplay muted loop playsinline></video>
-<div class="veu"></div>
-<main>
-  <div class="topo"><span class="marca">🎤 PALCO DO GRITO</span><span class="vivo">AO VIVO</span></div>
+  <main class="app">
+    <div id="nave" class="nave" aria-label="Nave AURA em 3D: arraste para girar"></div>
+    <div class="vinheta"></div>
 
-  <section class="heroi">
-    <h1>Comenta teu grito. <span>Sobe no palco.</span></h1>
-    <p class="sub">Os mais curtidos gritam de verdade, com o teu @ na tela, num Reel novo todo dia.</p>
-    <a class="botao" id="comentar" href="https://www.instagram.com/comenteaura/" target="_blank" rel="noopener">💬 Comentar meu grito</a>
-  </section>
+    <header class="topo vidro">
+      <a class="marca" href="/" aria-label="Nave AURA"><span class="marca-icone">A</span><b>NAVE AURA</b></a>
+      <nav>
+        <button type="button" data-abrir="como">Como funciona</button>
+        <a href="https://www.instagram.com/comenteaura/" target="_blank" rel="noopener">@comenteaura</a>
+      </nav>
+      <div class="ao-vivo"><span></span> BATALHA AO VIVO</div>
+      <a class="botao-lima pequeno" href="https://www.instagram.com/comenteaura/" target="_blank" rel="noopener">COMENTE E EMBARQUE</a>
+    </header>
 
-  <div class="cartao">
-    <div class="linha">
-      <div><div class="rot">TEMA DE HOJE</div><div class="grande" id="tema">…</div></div>
-    </div>
-    <div class="linha" style="margin-top:12px">
-      <div><div class="rot">PRÓXIMO SHOW</div><div class="grande" id="show">…</div></div>
-      <div><div class="rot">NA FILA</div><div class="grande" id="total">…</div></div>
-    </div>
-  </div>
+    <div class="dica vidro"><span>arraste para girar</span><i></i><span>toque numa janela para ver o quarto</span><i></i><span>toque num tripulante para ver a ficha</span></div>
 
-  <div class="cartao">
-    <h2>Cadê meu lugar na fila?</h2>
-    <form class="busca" id="formBusca">
-      <input id="campo" placeholder="@seu_nome" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Seu @ do Instagram">
-      <button type="submit">Achar</button>
-    </form>
-    <div id="resp"></div>
-  </div>
+    <footer class="rodape">
+      <button type="button" data-abrir="como">Como funciona</button> ·
+      <a href="/privacidade.html">Privacidade</a> ·
+      <a href="/apagar.html">Apagar meus dados</a> ·
+      <button type="button" data-abrir="creditos">Créditos</button>
+    </footer>
 
-  <div class="cartao">
-    <h2>A fila agora 👀</h2>
-    <ol class="fila" id="fila"><li class="vazio">carregando…</li></ol>
-  </div>
+    <dialog id="como" class="janela vidro">
+      <h2>Como embarcar na Nave AURA</h2>
+      <ol>
+        <li><b>Comente em qualquer post</b> do <a href="https://www.instagram.com/comenteaura/" target="_blank" rel="noopener">@comenteaura</a>. Pronto: você vira tripulante e ganha um quarto com janela no casco da nave.</li>
+        <li>Seu time é <b>sorteado</b>. Quer escolher? Escreva <b>pedra</b>, <b>papel</b> ou <b>tesoura</b> (ou 🪨📄✂️) no comentário.</li>
+        <li>No convés rola a <b>batalha</b>: pedra esmaga tesoura, tesoura corta papel, papel cobre pedra. Quem perde volta para o quarto.</li>
+        <li>Quando sobra um só elemento vem o <b>mata-mata</b>: ganha quem tem mais nível, vitórias e abates.</li>
+        <li>A vitória da rodada vai para quem <b>mais esmagou</b>. As melhores rodadas viram Reels, e o <b>Top 10</b> aparece aqui.</li>
+      </ol>
+      <p class="miudo">Não quer participar? Apague o comentário (você sai na próxima atualização) ou mande "SAIR DA NAVE" no direct e tiramos você em até 7 dias. Sem compras, sem sorteio de prêmios: é só diversão.</p>
+      <form method="dialog"><button class="botao-lima">Entendi</button></form>
+    </dialog>
 
-  <div class="cartao">
-    <h2>Como funciona</h2>
-    <ol class="passos">
-      <li>Comenta teu grito no post do Palco do Grito (no Instagram do @comenteaura).</li>
-      <li>Pede pros amigos curtirem: quem tem mais curtidas sobe na fila.</li>
-      <li>Os 5 primeiros sobem no palco e o teu boneco grita a tua frase num Reel com o teu @.</li>
-    </ol>
-    <p class="vazio" style="margin:8px 0 0">Vale zoeira, desabafo e opinião. Não vale nome de outras pessoas, pedido de Pix ou link.</p>
-  </div>
-
-  <div class="cartao shows" id="cxShows" hidden>
-    <h2>Últimos shows 🔥</h2>
-    <div id="shows"></div>
-  </div>
-
-  <footer>
-    <a href="https://www.instagram.com/comenteaura/" target="_blank" rel="noopener">@comenteaura</a> ·
-    <a href="privacidade.html">Privacidade</a> · <a href="apagar.html">Apagar meus dados</a>
-  </footer>
-</main>
-
-<script>
-const URL_DADOS = "https://raw.githubusercontent.com/YNSANUZ/edificio-aura/palco/estado/fila_publica.json";
-let D = { fila: [], shows: [], shows_horas: [[12, 10], [16, 10], [20, 1]] };
-const $ = (id) => document.getElementById(id);
-const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const limpa = (s) => s.trim().replace(/^@+/, "").toLowerCase();
-
-function agoraBRT() { return new Date(Date.now() - 3 * 3600e3); }   // horário de Brasília (sem horário de verão)
-function proximoShow() {
-  const n = D.fila.length, a = agoraBRT(), hojeMin = a.getUTCHours() * 60 + a.getUTCMinutes();
-  for (let dia = 0; dia < 2; dia++)
-    for (const [h, min] of D.shows_horas) {
-      if (dia === 0 && h * 60 + 180 <= hojeMin) continue;        // passou da janela de 3 h
-      if (dia === 0 && h * 60 <= hojeMin && n >= min) return "agora! 🎬";
-      if (dia === 0 && h * 60 <= hojeMin) continue;
-      if (n >= min || h === 20) return (dia ? "amanhã " : "hoje ") + h + "h";
-    }
-  return "hoje 20h";
-}
-let meu = localStorage.getItem("palco_meu") || "";
-function desenhar() {
-  $("tema").textContent = D.tema || "Grite o que quiser!";
-  $("total").textContent = D.fila.length + (D.fila.length === 1 ? " pessoa" : " pessoas");
-  $("show").textContent = proximoShow();
-  if (D.post) $("comentar").href = D.post;
-  const ul = $("fila");
-  if (!D.fila.length) ul.innerHTML = '<li class="vazio">A fila está vazia: o primeiro a comentar sobe no palco no próximo show! 🎤</li>';
-  else ul.innerHTML = D.fila.slice(0, 50).map((p) =>
-    `<li class="${p.pos <= 5 ? "palco" : ""} ${meu && p.u.toLowerCase() === meu ? "eu" : ""}"><b>${p.pos}º</b>@${esc(p.u)}${p.pos <= 5 ? " 🎤" : ""}</li>`).join("")
-    + (D.fila.length > 50 ? `<li class="vazio">…e mais ${D.fila.length - 50} na fila</li>` : "");
-  const sh = (D.shows || []).filter((s) => s.link);
-  $("cxShows").hidden = !sh.length;
-  $("shows").innerHTML = sh.map((s) => `<a href="${esc(s.link)}" target="_blank" rel="noopener">▶ ${esc(s.tema || "Show")}<span>${s.quem.map((u) => "@" + esc(u)).join(" ")}</span></a>`).join("");
-  if (meu) responder(meu);
-}
-function responder(u) {
-  const p = D.fila.find((x) => x.u.toLowerCase() === u);
-  const r = $("resp");
-  if (!u) { r.textContent = ""; return; }
-  if (!p) { r.innerHTML = `Ainda não achei <b>@${esc(u)}</b> na fila. Comenta teu grito no post 👆 (a fila atualiza a cada 10 min).`; return; }
-  r.innerHTML = p.pos <= 5
-    ? `🔥 <b>@${esc(p.u)}</b>, você é o <b>${p.pos}º</b>: vai subir no palco no próximo show (${proximoShow()})!`
-    : `Você é o <b>${p.pos}º</b> da fila. Faltam <b>${p.pos - 5}</b> pra entrar no top 5: pede curtida pros amigos! 💪`;
-}
-$("formBusca").addEventListener("submit", (ev) => { ev.preventDefault(); meu = limpa($("campo").value); localStorage.setItem("palco_meu", meu); desenhar(); responder(meu); });
-if (meu) $("campo").value = "@" + meu;
-async function carregar() {
-  try { const r = await fetch(URL_DADOS + "?t=" + Math.floor(Date.now() / 60000), { cache: "no-store" }); if (r.ok) D = { ...D, ...(await r.json()) }; } catch (e) {}
-  desenhar();
-}
-carregar(); setInterval(carregar, 60000);
-</script>
+    <dialog id="creditos" class="janela vidro">
+      <h2>Créditos</h2>
+      <p>Bonecos 3D: <a href="https://kenney.nl" target="_blank" rel="noopener">Kenney</a> (licença CC0).</p>
+      <p>Emojis animados: <a href="https://googlefonts.github.io/noto-emoji-animation/" target="_blank" rel="noopener">Google Noto Animated Emoji</a> (licença CC BY 4.0).</p>
+      <p>3D: three.js.</p>
+      <form method="dialog"><button class="botao-lima">Fechar</button></form>
+    </dialog>
+  </main>
 </body>
 </html>
