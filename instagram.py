@@ -103,6 +103,19 @@ def contas_possiveis():
     return out
 
 
+def validade(c):
+    """Quando o token vence (0 = nunca). Só funciona para tokens do Facebook (graph.facebook.com)."""
+    if "facebook" not in c.base:
+        return {"validade": "desconhecida (token do Instagram dura 60 dias e é renovado com refresh)"}
+    try:
+        d = _req("GET", f"{c.base}/debug_token", {"input_token": c.token, "access_token": c.token}).get("data", {})
+        fmt = lambda t: "nunca" if not t else time.strftime("%d/%m/%Y", time.gmtime(t))
+        return {"tipo": d.get("type"), "vence": fmt(d.get("expires_at")), "acesso_dados_vence": fmt(d.get("data_access_expires_at")),
+                "valido": d.get("is_valid"), "escopos": d.get("scopes")}
+    except ErroIG as e:
+        return {"validade_erro": str(e)}
+
+
 def diagnostico(log=print):
     """Testa cada token: ler posts, ler curtidas dos comentários e se pode publicar. Não posta nada."""
     res = {}
@@ -125,6 +138,7 @@ def diagnostico(log=print):
             r["publicar"] = True
         except ErroIG as e:
             r["publicar"] = False; r["erro_publicar"] = str(e)
+        r.update(validade(c))
         res[c.nome] = r
         log(f"{c.nome}: {json.dumps(r, ensure_ascii=False)}")
     return res
