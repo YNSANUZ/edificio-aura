@@ -160,7 +160,16 @@ def main():
     if ensaio:
         return
     conta = instagram.escolher(precisa_publicar=True)
-    mid, link = conta.postar_reel(final, texto)
+    try:
+        mid, link = conta.postar_reel(final, texto, tentativas=3)
+    except Exception as e:   # o Instagram recusa alguns arquivos grandes: manda uma cópia mais leve (ainda nítida)
+        print("versão em qualidade máxima recusada:", e)
+        leve = SAIDA / f"nave_{hoje}_leve.mp4"
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(final), "-c:v", "libx264", "-profile:v", "high", "-level", "4.2",
+                        "-pix_fmt", "yuv420p", "-crf", "19", "-maxrate", "6M", "-bufsize", "12M", "-preset", "slow", "-tune", "animation",
+                        "-c:a", "copy", "-movflags", "+faststart", str(leve)], check=True)
+        print("tentando a versão leve:", leve.stat().st_size // 1024, "KB")
+        mid, link = conta.postar_reel(leve, texto, tentativas=3)
     feitos.append({"dia": hoje, "rodada": rodada["id"], "media": mid, "link": link})
     (ESTADO / "reels.json").write_text(json.dumps(feitos[-60:], ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     print("postado:", link)

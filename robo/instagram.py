@@ -65,16 +65,16 @@ class Conta:
         return list(self.paginas(f"{media_id}/comments", fields="id,text,username,like_count,timestamp", limit=50))
 
     # ---------- postagem de Reel (envio direto do arquivo, sem precisar de site) ----------
-    def postar_reel(self, arquivo, legenda, log=print):
+    def postar_reel(self, arquivo, legenda, log=print, tentativas=5):
         """Cada tentativa abre um contêiner NOVO (um contêiner que falhou não aceita outro envio)."""
         arquivo = Path(arquivo)
-        for tentativa in range(5):
+        for tentativa in range(tentativas):
             try:
                 cid = self._enviar_reel(arquivo, legenda, log)
                 break
             except Exception as e:   # falha à toa do Instagram ou da rede: começa do zero
-                log(f"  envio falhou ({e}); tentativa {tentativa + 1}/5")
-                if tentativa == 4:
+                log(f"  envio falhou ({e}); tentativa {tentativa + 1}/{tentativas}")
+                if tentativa == tentativas - 1:
                     raise
                 time.sleep(45)
         pub = self.post(f"{self.user}/media_publish", creation_id=cid)
