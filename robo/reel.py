@@ -166,7 +166,7 @@ def main():
         print("versão em qualidade máxima recusada:", e)
         leve = SAIDA / f"nave_{hoje}_leve.mp4"
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(final), "-c:v", "libx264", "-profile:v", "high", "-level", "4.2",
-                        "-pix_fmt", "yuv420p", "-crf", "19", "-maxrate", "6M", "-bufsize", "12M", "-preset", "slow", "-tune", "animation",
+                        "-pix_fmt", "yuv420p", "-crf", "18", "-maxrate", "8M", "-bufsize", "16M", "-preset", "slow", "-tune", "animation",
                         "-c:a", "copy", "-movflags", "+faststart", str(leve)], check=True)
         print("tentando a versão leve:", leve.stat().st_size // 1024, "KB")
         mid, link = conta.postar_reel(leve, texto, tentativas=3)
