@@ -38,6 +38,8 @@ jobs:
 
       - name: Roda os ciclos (a cada 10 min, por ~5h50)
         working-directory: nave
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           git config user.name "nave-aura[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -46,6 +48,7 @@ jobs:
             INICIO=$(date +%s)
             echo "::group::Ciclo $(date -u +%H:%M) UTC"
             python3 robo/robo.py || echo "ciclo falhou, tenta de novo no próximo"
+            if python3 robo/precisa_reel.py; then gh workflow run nave-reel.yml -R "$GITHUB_REPOSITORY" --ref main -f modo=normal && echo "Reel do dia pedido (reserva)"; fi
             git add estado
             if ! git diff --cached --quiet; then
               git commit -q -m "Nave $(date -u +%Y-%m-%dT%H:%M)"
