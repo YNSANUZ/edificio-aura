@@ -26,8 +26,9 @@ def _req(metodo, url, params=None, dados=None, cabecalhos=None, tempo=60):
             return json.loads(resp.read().decode() or "{}")
     except urllib.error.HTTPError as e:
         try:
-            msg = json.loads(e.read().decode()).get("error", {})
-            msg = f"{msg.get('message')} (code {msg.get('code')}/{msg.get('error_subcode')})"
+            corpo = e.read().decode(errors="replace")
+            erro = json.loads(corpo).get("error") if corpo.strip().startswith("{") else None
+            msg = f"HTTP {e.code}: " + (f"{erro.get('message')} (code {erro.get('code')}/{erro.get('error_subcode')})" if isinstance(erro, dict) else corpo[:300])
         except Exception:
             msg = str(e)
         raise ErroIG(msg) from None
@@ -70,8 +71,16 @@ class Conta:
         cid = cont["id"]
         uri = cont.get("uri") or f"https://rupload.facebook.com/ig-api-upload/{VER}/{cid}"
         log(f"  contêiner {cid}; enviando {arquivo.stat().st_size // 1024} KB")
-        _req("POST", uri, dados=arquivo.read_bytes(), tempo=600, cabecalhos={
-            "Authorization": f"OAuth {self.token}", "offset": "0", "file_size": str(arquivo.stat().st_size)})
+        for tentativa in range(3):   # o envio às vezes falha à toa: tenta de novo
+            try:
+                _req("POST", uri, dados=arquivo.read_bytes(), tempo=600, cabecalhos={
+                    "Authorization": f"OAuth {self.token}", "offset": "0", "file_size": str(arquivo.stat().st_size)})
+                break
+            except ErroIG as e:
+                log(f"  envio falhou ({e}); tentativa {tentativa + 1}/3")
+                if tentativa == 2:
+                    raise
+                time.sleep(20)
         for _ in range(60):   # até ~10 min processando
             st = self.get(cid, fields="status_code,status")
             if st.get("status_code") == "FINISHED":

@@ -143,7 +143,7 @@ def main():
     subprocess.run([sys.executable, str(AQUI / "som_nave.py"), str(SAIDA / "_eventos.json"), str(SAIDA / "_som.wav")], check=True)
     final = SAIDA / f"nave_{hoje}.mp4"
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-framerate", str(FPS), "-i", str(QUADROS / "%05d.jpg"), "-i", str(SAIDA / "_som.wav"),
-                    "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "20", "-preset", "medium", "-c:a", "aac", "-b:a", "160k",
+                    "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "24", "-maxrate", "4M", "-bufsize", "8M", "-preset", "medium", "-c:a", "aac", "-b:a", "160k",
                     "-shortest", "-movflags", "+faststart", str(final)], check=True)
     print("vídeo pronto:", final, f"({total:.1f}s)")
     texto = legenda(rodada, top)
