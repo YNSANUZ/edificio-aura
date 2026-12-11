@@ -77,9 +77,31 @@ def montar_tripulacao(usar_instagram=True):
     print(f"tripulação: {len(lista)} ({len(lista) - sum(1 for t in lista if t.get('inicial'))} comentaram)")
 
 
+def anotar_saude(erro=None):
+    """estado/saude.json: último ciclo, último erro e quando vence o acesso ao Instagram (sem segredos)."""
+    arq = ESTADO / "saude.json"
+    d = json.loads(arq.read_text(encoding="utf-8")) if arq.exists() else {}
+    agora = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+    d["ultimo_ciclo"] = agora
+    if erro:
+        d["ultimo_erro"] = {"quando": agora, "erro": str(erro)[:300]}
+    if d.get("token_conferido", "")[:10] != agora[:10]:   # confere a validade 1x por dia
+        try:
+            c = instagram.escolher()
+            d["token"] = {"qual": c.nome, **instagram.validade(c)}
+        except Exception as e:  # noqa: BLE001
+            d["token"] = {"erro": str(e)[:300]}
+        d["token_conferido"] = agora
+    arq.write_text(json.dumps(d, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+
+
 if __name__ == "__main__":
+    erro = None
     try:
         montar_tripulacao(usar_instagram="--sem-instagram" not in sys.argv)
     except instagram.ErroIG as e:
+        erro = e
         print(f"Instagram falhou ({e}); sigo com a tripulação que já tinha")
+    if "--sem-instagram" not in sys.argv:
+        anotar_saude(erro)
     subprocess.run(["node", str(AQUI / "agenda.mjs"), str(ESTADO)], check=True)
