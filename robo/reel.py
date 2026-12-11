@@ -50,6 +50,7 @@ def servidor(pasta):
 
 async def gravar(url):
     shutil.rmtree(QUADROS, ignore_errors=True); QUADROS.mkdir(parents=True)
+    shutil.rmtree(SAIDA / '_chrome', ignore_errors=True)   # perfil limpo: nunca usa site velho do cache
     proc = subprocess.Popen([CHROME, "--headless=new", f"--remote-debugging-port={PORTA_CDP}", f"--user-data-dir={SAIDA / '_chrome'}",
                              "--no-first-run", "--hide-scrollbars", "--mute-audio", "--window-size=540,960",
                              "--enable-webgl", "--ignore-gpu-blocklist", *EXTRA, "about:blank"])

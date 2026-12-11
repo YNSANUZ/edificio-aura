@@ -22,10 +22,14 @@ def roteiro(eventos, campeao, elemento):
         (7.5, "No convés rola a batalha de pedra, papel e tesoura. Pedra esmaga tesoura, tesoura corta papel e papel cobre pedra."),
         (16, "Perdeu? Leva um POF e volta direto pro quarto!"),
     ]
-    if "matamata" in ev and ev["matamata"] < fim - 3:
-        falas.append((ev["matamata"], "Sobrou um elemento só: é mata-mata! Agora ganha quem tem mais nível."))
+    disse_matamata = "matamata" in ev and ev["matamata"] < fim - 3
+    if disse_matamata:
+        falas.append((ev["matamata"], "Sobrou um elemento só: é mata-mata! Agora ganha quem tiver mais AURA."))
     if elemento:
-        falas.append((fim + .3, f"{elemento.capitalize()} venceu!"))
+        falas.append((fim + .3, f"{elemento.capitalize()} venceu!" + ("" if disse_matamata else
+                     " E quando sobra um elemento só, vira mata-mata: ganha quem tiver mais AURA!")))
+    elif not disse_matamata:
+        falas.append((fim + .3, "No mata-mata, ganha quem tiver mais AURA!"))
     if campeao:
         falas.append((cartao + .2, f"E o campeão do dia é {falado(campeao)}! Quer participar? Comente AURA e venha fazer parte dessa nave."))
     else:

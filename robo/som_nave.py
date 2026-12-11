@@ -60,6 +60,19 @@ while t < fim_musica:
             por(tb + k * B / 4, tom(notas[(b * 4 + k) % 3] * 2, B / 4 * .9, "quadrada", r=.03), .045, musica)
     t += 4 * B; compasso += 1
 
+# trilha escolhida (robo/trilha_nave.flac) no lugar da batida gerada, no mesmo volume
+from pathlib import Path
+import subprocess
+TRILHA = Path(__file__).resolve().parent / "trilha_nave.flac"
+if TRILHA.exists():
+    bruto = subprocess.run(["ffmpeg", "-v", "error", "-i", str(TRILHA), "-f", "s16le", "-ac", "1", "-ar", str(SR), "-"],
+                           capture_output=True, check=True).stdout
+    x = np.frombuffer(bruto, dtype=np.int16).astype(float) / 32768
+    x = np.tile(x, int(np.ceil(N / len(x))))[:N]          # repete se o vídeo for maior que a música
+    alvo = np.sqrt(np.mean(musica[: int(TOTAL * SR)] ** 2)) * 1.15
+    musica = x / (np.sqrt(np.mean(x[: int(TOTAL * SR)] ** 2)) + 1e-9) * alvo
+    print("trilha:", TRILHA.name)
+
 for e in d["eventos"]:
     if e["tipo"] == "pof":   # pulo (assobio subindo) + POF
         n = int(.12 * SR); tt = np.arange(n) / SR
@@ -83,7 +96,7 @@ for v in d.get("voz", []):
         x = np.frombuffer(w.readframes(w.getnframes()), dtype=np.int16).astype(float) / 32768
     i = int(v["t"] * SR); j = min(N, i + len(x))
     voz[i:j] += x[: j - i]
-    a0, a1 = max(0, i - int(.15 * SR)), min(N, j + int(.3 * SR)); abaixa[a0:a1] = .32
+    a0, a1 = max(0, i - int(.15 * SR)), min(N, j + int(.3 * SR)); abaixa[a0:a1] = .28
 k = int(.12 * SR); abaixa = np.convolve(abaixa, np.ones(k) / k, mode="same")   # transição suave
 if np.max(np.abs(voz)) > 0: voz = voz / np.max(np.abs(voz)) * .95
 mix = musica * abaixa + mix * np.where(abaixa < 1, .6, 1) + voz * 1.0
