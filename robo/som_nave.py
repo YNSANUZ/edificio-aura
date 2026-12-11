@@ -8,12 +8,14 @@ SR = 44100
 d = json.loads(open(sys.argv[1], encoding="utf-8").read())
 TOTAL = float(d["total"]); N = int((TOTAL + 1) * SR)
 mix = np.zeros(N)
+musica = np.zeros(N)
 rng = np.random.default_rng(7)
 
 
-def por(t, x, g=1.0):
-    i = int(t * SR); j = min(N, i + len(x))
-    if j > i: mix[i:j] += x[: j - i] * g
+def por(t, x, g=1.0, buf=None):
+    buf = mix if buf is None else buf
+    i = max(0, int(t * SR)); j = min(N, i + len(x))
+    if j > i: buf[i:j] += x[: j - i] * g
 
 
 def tom(f, dur, forma="seno", a=.005, r=.08):
@@ -50,12 +52,12 @@ while t < fim_musica:
     raiz, notas = acordes[compasso % 4]
     for b in range(4):
         tb = t + b * B
-        por(tb, bumbo(), .55 if b in (0, 2) else .35)
-        if b in (1, 3): por(tb, caixa(), .28)
-        por(tb, chimbal(), .5); por(tb + B / 2, chimbal(), .35)
-        por(tb, tom(raiz, B * .9, "serra", r=.05), .10)
+        por(tb, bumbo(), .55 if b in (0, 2) else .35, musica)
+        if b in (1, 3): por(tb, caixa(), .28, musica)
+        por(tb, chimbal(), .5, musica); por(tb + B / 2, chimbal(), .35, musica)
+        por(tb, tom(raiz, B * .9, "serra", r=.05), .10, musica)
         for k in range(4):   # arpejo em semicolcheias
-            por(tb + k * B / 4, tom(notas[(b * 4 + k) % 3] * 2, B / 4 * .9, "quadrada", r=.03), .045)
+            por(tb + k * B / 4, tom(notas[(b * 4 + k) % 3] * 2, B / 4 * .9, "quadrada", r=.03), .045, musica)
     t += 4 * B; compasso += 1
 
 for e in d["eventos"]:
@@ -73,6 +75,18 @@ for e in d["eventos"]:
         for k, f in enumerate([523.25, 659.25, 783.99, 1046.5]):
             por(e["t"] + k * .12, tom(f, .5 if k < 3 else 1.1, "quadrada", r=.2), .12)
             por(e["t"] + k * .12, tom(f / 2, .5 if k < 3 else 1.1, "serra", r=.2), .06)
+
+# narração: música abaixa enquanto a voz fala
+voz = np.zeros(N); abaixa = np.ones(N)
+for v in d.get("voz", []):
+    with wave.open(v["arquivo"]) as w:
+        x = np.frombuffer(w.readframes(w.getnframes()), dtype=np.int16).astype(float) / 32768
+    i = int(v["t"] * SR); j = min(N, i + len(x))
+    voz[i:j] += x[: j - i]
+    a0, a1 = max(0, i - int(.15 * SR)), min(N, j + int(.3 * SR)); abaixa[a0:a1] = .32
+k = int(.12 * SR); abaixa = np.convolve(abaixa, np.ones(k) / k, mode="same")   # transição suave
+if np.max(np.abs(voz)) > 0: voz = voz / np.max(np.abs(voz)) * .95
+mix = musica * abaixa + mix * np.where(abaixa < 1, .6, 1) + voz * 1.0
 
 # fade in/out e normaliza
 fi, fo = int(.4 * SR), int(1.2 * SR)

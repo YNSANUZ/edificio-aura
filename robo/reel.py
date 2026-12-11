@@ -13,6 +13,7 @@ SAIDA = RAIZ / "saida"; SAIDA.mkdir(exist_ok=True)
 QUADROS = SAIDA / "_quadros"
 sys.path.insert(0, str(AQUI))
 import instagram  # noqa: E402
+import narracao  # noqa: E402
 
 CHROME = os.environ.get("CHROME") or next((c for c in (r"C:\Program Files\Google\Chrome\Application\chrome.exe",
           shutil.which("google-chrome") or "", shutil.which("chromium") or "") if c and Path(c).exists()), "chrome")
@@ -109,16 +110,21 @@ async def gravar(url):
         proc.terminate()
 
 
+def campeao_de(rodada, top):
+    return top[0]["nome"] if top and top[0]["vitorias"] else rodada["resultado"].get("vencedor")
+
+
 def legenda(rodada, top):
-    campeao = top[0]["nome"] if top and top[0]["vitorias"] else rodada["resultado"].get("vencedor")
-    linhas = []
-    if campeao:
-        linhas.append(f"👑 {campeao} é o campeão do dia na NAVE AURA!")
-    else:
-        linhas.append("⚔️ Mais uma batalha na NAVE AURA!")
-    linhas += ["", "Todo dia 30 tripulantes se enfrentam no pedra, papel e tesoura. Quem perde leva um POF e volta pro quarto 😤",
-               "", "🚀 Quer embarcar? Comente QUALQUER coisa em qualquer post e você ganha um quarto na nave.",
-               "Escreva pedra, papel ou tesoura para escolher o seu time!", "", "🔴 Batalha ao vivo: nexo.yt", "",
+    campeao = campeao_de(rodada, top)
+    linhas = [f"👑 {campeao} é o campeão do dia na NAVE AURA!" if campeao else "⚔️ Mais uma batalha na NAVE AURA!"]
+    if top:
+        linhas += ["", "🏆 TOP 5 da batalha ao vivo:"]
+        for i, x in enumerate(top[:5]):
+            marca = ["👑", "🥈", "🥉", "4º", "5º"][i]
+            linhas.append(f"{marca} {x['nome']} · {x['vitorias']} {'vitória' if x['vitorias'] == 1 else 'vitórias'} · {x['esmagadas']} esmagadas")
+    linhas += ["", "🚀 Quer participar? Comente AURA e venha fazer parte dessa nave! Cada jogador tem seu quarto na nave 🪟",
+               "Escreva pedra, papel ou tesoura no comentário para escolher o seu time.",
+               "", "🔴 Batalha ao vivo: nexo.yt", "",
                "#NaveAura #comenteaura #pedrapapeltesoura"]
     return "\n".join(linhas)
 
@@ -139,7 +145,9 @@ def main():
         total, eventos = asyncio.run(gravar(f"http://127.0.0.1:{PORTA_WEB}/?reel={rodada['id']}&dados=/estado"))
     finally:
         s.shutdown()
-    (SAIDA / "_eventos.json").write_text(json.dumps({"total": total, "eventos": eventos}), encoding="utf-8")
+    voz = narracao.montar(eventos, total, campeao_de(rodada, top), rodada["resultado"].get("elementoVencedor"), SAIDA)
+    print("narração:", [round(v["t"], 1) for v in voz])
+    (SAIDA / "_eventos.json").write_text(json.dumps({"total": total, "eventos": eventos, "voz": voz}), encoding="utf-8")
     subprocess.run([sys.executable, str(AQUI / "som_nave.py"), str(SAIDA / "_eventos.json"), str(SAIDA / "_som.wav")], check=True)
     final = SAIDA / f"nave_{hoje}.mp4"
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-framerate", str(FPS), "-i", str(QUADROS / "%05d.jpg"), "-i", str(SAIDA / "_som.wav"),
