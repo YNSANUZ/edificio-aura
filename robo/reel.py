@@ -100,7 +100,7 @@ async def gravar(url):
                 n = int(total * FPS); t0 = time.time()
                 for f in range(n):
                     await js(f"window.renderAt({f / FPS:.5f}); new Promise(r => requestAnimationFrame(() => r(1)))")
-                    shot = await cmd("Page.captureScreenshot", format="jpeg", quality=88)
+                    shot = await cmd("Page.captureScreenshot", format="jpeg", quality=96)
                     (QUADROS / f"{f:05d}.jpg").write_bytes(base64.b64decode(shot["data"]))
                     if f % 150 == 0:
                         print(f"  quadro {f}/{n}  ({time.time() - t0:.0f}s)", flush=True)
@@ -143,7 +143,7 @@ def main():
     subprocess.run([sys.executable, str(AQUI / "som_nave.py"), str(SAIDA / "_eventos.json"), str(SAIDA / "_som.wav")], check=True)
     final = SAIDA / f"nave_{hoje}.mp4"
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-framerate", str(FPS), "-i", str(QUADROS / "%05d.jpg"), "-i", str(SAIDA / "_som.wav"),
-                    "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "24", "-maxrate", "4M", "-bufsize", "8M", "-preset", "medium", "-c:a", "aac", "-b:a", "160k",
+                    "-c:v", "libx264", "-profile:v", "high", "-level", "4.2", "-pix_fmt", "yuv420p", "-crf", "17", "-maxrate", "12M", "-bufsize", "24M", "-preset", "slow", "-tune", "animation", "-c:a", "aac", "-b:a", "192k", "-ar", "48000",
                     "-shortest", "-movflags", "+faststart", str(final)], check=True)
     print("vídeo pronto:", final, f"({total:.1f}s)")
     texto = legenda(rodada, top)

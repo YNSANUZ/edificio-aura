@@ -71,16 +71,16 @@ class Conta:
         cid = cont["id"]
         uri = cont.get("uri") or f"https://rupload.facebook.com/ig-api-upload/{VER}/{cid}"
         log(f"  contêiner {cid}; enviando {arquivo.stat().st_size // 1024} KB")
-        for tentativa in range(3):   # o envio às vezes falha à toa: tenta de novo
+        for tentativa in range(5):   # o envio às vezes falha à toa: tenta de novo
             try:
                 _req("POST", uri, dados=arquivo.read_bytes(), tempo=600, cabecalhos={
                     "Authorization": f"OAuth {self.token}", "offset": "0", "file_size": str(arquivo.stat().st_size)})
                 break
             except ErroIG as e:
-                log(f"  envio falhou ({e}); tentativa {tentativa + 1}/3")
-                if tentativa == 2:
+                log(f"  envio falhou ({e}); tentativa {tentativa + 1}/5")
+                if tentativa == 4:
                     raise
-                time.sleep(20)
+                time.sleep(30)
         for _ in range(60):   # até ~10 min processando
             st = self.get(cid, fields="status_code,status")
             if st.get("status_code") == "FINISHED":
