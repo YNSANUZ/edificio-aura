@@ -152,7 +152,7 @@ def main():
     subprocess.run([sys.executable, str(AQUI / "som_nave.py"), str(SAIDA / "_eventos.json"), str(SAIDA / "_som.wav")], check=True)
     final = SAIDA / f"nave_{hoje}.mp4"
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-framerate", str(FPS), "-i", str(QUADROS / "%05d.jpg"), "-i", str(SAIDA / "_som.wav"),
-                    "-c:v", "libx264", "-profile:v", "high", "-level", "4.2", "-pix_fmt", "yuv420p", "-crf", "17", "-maxrate", "12M", "-bufsize", "24M", "-preset", "slow", "-tune", "animation", "-c:a", "aac", "-b:a", "192k", "-ar", "48000",
+                    "-vf", "scale=in_range=pc:out_range=tv,format=yuv420p", "-color_range", "tv", "-g", "60", "-c:v", "libx264", "-profile:v", "high", "-level", "4.2", "-crf", "17", "-maxrate", "12M", "-bufsize", "24M", "-preset", "slow", "-tune", "animation", "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2",
                     "-shortest", "-movflags", "+faststart", str(final)], check=True)
     print("vídeo pronto:", final, f"({total:.1f}s)")
     texto = legenda(rodada, top)
@@ -166,7 +166,7 @@ def main():
         print("versão em qualidade máxima recusada:", e)
         leve = SAIDA / f"nave_{hoje}_leve.mp4"
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(final), "-c:v", "libx264", "-profile:v", "high", "-level", "4.2",
-                        "-pix_fmt", "yuv420p", "-crf", "18", "-maxrate", "8M", "-bufsize", "16M", "-preset", "slow", "-tune", "animation",
+                        "-pix_fmt", "yuv420p", "-color_range", "tv", "-g", "60", "-crf", "18", "-maxrate", "8M", "-bufsize", "16M", "-preset", "slow", "-tune", "animation",
                         "-c:a", "copy", "-movflags", "+faststart", str(leve)], check=True)
         print("tentando a versão leve:", leve.stat().st_size // 1024, "KB")
         mid, link = conta.postar_reel(leve, texto, tentativas=3)
