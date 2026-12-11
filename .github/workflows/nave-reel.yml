@@ -41,7 +41,7 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq ffmpeg fonts-noto-color-emoji > /dev/null
-          pip install -q numpy aiohttp
+          pip install -q numpy aiohttp edge-tts
 
       - name: Grava (e posta, se não for ensaio)
         working-directory: nave
