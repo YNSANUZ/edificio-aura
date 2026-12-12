@@ -1,6 +1,7 @@
 """Robô da Nave AURA: lê os comentários dos posts do @comenteaura e monta a tripulação.
 Quem comenta em QUALQUER post vira tripulante (ganha quarto e entra nas batalhas).
-Do comentário só guardamos o @, o elemento (pedra/papel/tesoura, se escreveu) e o clima (emoji).
+Do comentário só guardamos o @, o elemento (pedra/papel/tesoura, se escreveu), o clima (emoji) e o boneco
+(comentário que é só um número de 1 a 6 escolhe o personagem; vale o mais novo).
 O texto do comentário NUNCA vai para o site. Depois chama a agenda (node robo/agenda.mjs).
 Uso: python3 robo/robo.py [--sem-instagram]"""
 import json, re, subprocess, sys, time
@@ -22,6 +23,15 @@ def elemento(t):
     if re.search(r"📄|📃|🧻|\bpapel\b", t): return "papel"
     if re.search(r"✂|\btesoura\b", t): return "tesoura"
     return None
+
+
+BONECOS = 6   # personagens 1..6 (public/models/kenney, ordem de src/cena.ts)
+
+
+def boneco(t):
+    """Comentário que é SÓ um número de 1 a 6 (ou 1️⃣..6️⃣) escolhe o boneco."""
+    t = re.sub(r"[\s\u200d\ufe0f\u20e3.!]", "", t)
+    return int(t) if re.fullmatch(r"[1-9]", t) and 1 <= int(t) <= BONECOS else None
 
 
 def clima(t):
@@ -57,7 +67,9 @@ def montar_tripulacao(usar_instagram=True):
                 if not u or u == DONO:
                     continue
                 nome, ts, txt = "@" + u, c.get("timestamp", ""), c.get("text") or ""
-                t = reais.setdefault(nome, {"nome": nome, "el": None, "humor": None, "desde": ts, "_ultimo": ""})
+                t = reais.setdefault(nome, {"nome": nome, "el": None, "humor": None, "desde": ts, "_ultimo": "", "_boneco_ts": ""})
+                if boneco(txt) and ts >= t["_boneco_ts"]:   # o número mais novo escolhe o personagem
+                    t["boneco"], t["_boneco_ts"] = boneco(txt), ts
                 t["desde"] = min(t["desde"], ts) if t["desde"] else ts
                 if ts >= t["_ultimo"]:   # o comentário mais novo manda (elemento e clima)
                     t["_ultimo"] = ts
@@ -70,7 +82,7 @@ def montar_tripulacao(usar_instagram=True):
             if not t.get("inicial"): reais[t["nome"]] = t
     iniciais = json.loads((ESTADO / "membros_iniciais.json").read_text(encoding="utf-8"))
     lista = sorted((t for n, t in reais.items() if n not in bloq), key=lambda t: t.get("desde", ""))
-    for t in lista: t.pop("_ultimo", None)
+    for t in lista: t.pop("_ultimo", None); t.pop("_boneco_ts", None)
     lista += [{"nome": n, "el": None, "humor": None, "inicial": True} for n in iniciais if n not in reais and n not in bloq]
     arq.write_text(json.dumps({"atualizado": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "tripulantes": lista},
                               ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
