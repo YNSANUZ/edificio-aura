@@ -25,6 +25,15 @@ const XP_DIA = 300, XP_POST = 100, XP_CURTIDA = 20, XP_BONUS = 100, XP_CURTIDA_I
 const nivel = (f) => 1 + Math.floor(Math.sqrt((f.esmagou * 10 + f.vitorias * 60 + f.batalhas * 3 + (f.dias ?? 0) * XP_DIA + (f.posts ?? 0) * XP_POST
   + (f.curtidas ?? 0) * XP_CURTIDA + (f.bonusCurtidas ?? 0) * XP_BONUS + (f.curtidasIg ?? 0) * XP_CURTIDA_IG) / 200));
 
+// Atividade (estado/atividade.json, aba "🕒 Agora" do site): o que aconteceu com cada um e quanto XP ganhou.
+// Só @ e números; o texto dos comentários nunca entra. 1ª vez (sem o arquivo) só marca quem já estava, sem eventos.
+const atividadeAntiga = ler("atividade.json", null), primeiraVez = atividadeAntiga === null;
+const eventos = [];
+const anotar = (t, nome, tipo, xp, extra = {}) => { if (!primeiraVez && nome && !bloqueados.has(nome.toLowerCase())) eventos.push({ t, nome, tipo, ...(xp ? { xp } : {}), ...extra }); };
+const nivelAntes = new Map(Object.entries(fichas).map(([n, f]) => [n, nivel(f)]));
+const curtidasAntes = new Map(Object.entries(fichas).map(([n, f]) => [n, { c: f.curtidas ?? 0, b: f.bonusCurtidas ?? 0 }]));
+const campeaoAntes = ler("top10.json", { lista: [] }).lista[0];
+
 // 0a) curtidas e visitas dos quartos (API na Hostinger); se falhar, fica o que já estava na ficha
 try {
   const r = await fetch("https://saiunodf.com/naveaura/?todos=1", { signal: AbortSignal.timeout(10000), headers: { "User-Agent": "NaveAura-robo" } });
@@ -37,12 +46,30 @@ try {
   }
 } catch (e) { console.log("curtidas: sem resposta da API (" + e.message + ")"); }
 
+// curtidas novas no quarto (vindas da API acima)
+for (const [nome, f] of Object.entries(fichas)) {
+  const a = curtidasAntes.get(nome) ?? { c: 0, b: 0 }, dc = (f.curtidas ?? 0) - a.c, db = (f.bonusCurtidas ?? 0) - a.b;
+  if (dc > 0) anotar(agora, nome, "curtidas", dc * XP_CURTIDA + Math.max(0, db) * XP_BONUS, { n: dc });
+}
+
 // 0) comentários viram XP: soma só dia e post ainda não contados (guarda os recentes para não contar duas vezes)
 for (const t of trip) {
-  if (t.inicial || bloqueados.has(t.nome.toLowerCase()) || (!t.dias?.length && !t.posts?.length)) continue;
+  if (t.inicial || bloqueados.has(t.nome.toLowerCase())) continue;
+  const f0 = fichas[t.nome];
+  if (!f0?.entrou) {   // 1ª vez que o robô vê a pessoa: embarcou
+    const desde = Date.parse(t.desde ?? ""), quando = Number.isFinite(desde) && desde <= agora && desde > agora - 864e5 ? desde : agora;
+    ficha(t.nome).entrou = primeiraVez && Number.isFinite(desde) ? desde : quando;
+    if (!(t.dias?.length || t.posts?.length)) anotar(quando, t.nome, "entrou", 0);
+    else t._embarcou = quando;
+  }
+  if (!t.dias?.length && !t.posts?.length) continue;
   const f = ficha(t.nome), vistos = (f.vistos ??= { d: [], p: [] });
   const novosD = (t.dias ?? []).filter((d) => !vistos.d.includes(d)), novosP = (t.posts ?? []).filter((p) => !vistos.p.includes(p));
   f.dias = (f.dias ?? 0) + novosD.length; f.posts = (f.posts ?? 0) + novosP.length;
+  const xp = novosD.length * XP_DIA + novosP.length * XP_POST;
+  if (t._embarcou) anotar(t._embarcou, t.nome, "entrou", xp, { posts: novosP.length });
+  else if (xp) anotar(agora, t.nome, "comentou", xp, { posts: novosP.length, dia: novosD.length > 0 });
+  delete t._embarcou;
   vistos.d = [...new Set([...vistos.d, ...novosD])].sort().slice(-20);
   vistos.p = [...new Set([...vistos.p, ...novosP])].slice(-80);
 }
@@ -53,8 +80,10 @@ for (const t of trip) {
   const f = ficha(t.nome), vistos = (f.igVistos ??= {});
   for (const [id, n] of Object.entries(t.ig)) {
     const antes = vistos[id] ?? 0, agoraN = Math.min(50, n | 0);
-    if (agoraN > antes) { f.curtidasIg = (f.curtidasIg ?? 0) + (agoraN - antes); vistos[id] = agoraN; }
+    if (agoraN > antes) { f.curtidasIg = (f.curtidasIg ?? 0) + (agoraN - antes); vistos[id] = agoraN; t._ig = (t._ig ?? 0) + agoraN - antes; }
   }
+  if (t._ig) anotar(agora, t.nome, "curtidasIg", t._ig * XP_CURTIDA_IG, { n: t._ig });
+  delete t._ig;
   const ids = Object.keys(vistos); if (ids.length > 300) for (const id of ids.slice(0, ids.length - 300)) delete vistos[id];
 }
 
@@ -65,7 +94,11 @@ for (const r of agenda.rodadas) {
   for (const i of r.inscritos) if (i.nome && !bloqueados.has(i.nome.toLowerCase())) ficha(i.nome).batalhas++;
   for (const [n, e] of Object.entries(res.esmagadas)) if (!bloqueados.has(n.toLowerCase())) ficha(n).esmagou += e;
   for (const n of res.esmagados) if (!bloqueados.has(n.toLowerCase())) ficha(n).esmagado++;
-  if (res.vencedor && !bloqueados.has(res.vencedor.toLowerCase())) ficha(res.vencedor).vitorias++;
+  if (res.vencedor && !bloqueados.has(res.vencedor.toLowerCase())) {
+    ficha(res.vencedor).vitorias++;
+    const e = res.esmagadas[res.vencedor] ?? 0;
+    anotar(r.inicio + r.duracao * 1000, res.vencedor, "venceu", 60 + e * 10 + 3, { esmagou: e });
+  }
   historico.push({ t: r.inicio + r.duracao * 1000, vencedor: res.vencedor, esmagadas: res.esmagadas });
   r.aplicada = true;
 }
@@ -97,7 +130,9 @@ while (proxima < agora + 40 * 60e3) {
   agenda.rodadas.push({ id: iso(proxima), seed, inicio: proxima, duracao: Math.round(res.duracao * 100) / 100, inscritos, resultado: res });
   proxima += (res.duracao + RESUMO + ESPERA) * 1000;
 }
-for (const n of Object.keys(fichas)) { const f = fichas[n]; if (!f.esmagou && !f.esmagado && !f.vitorias && !f.batalhas && !f.dias && !f.posts && !f.curtidas && !f.curtidasIg) delete fichas[n]; }
+for (const n of Object.keys(fichas)) { const f = fichas[n]; if (!f.esmagou && !f.esmagado && !f.vitorias && !f.batalhas && !f.dias && !f.posts && !f.curtidas && !f.curtidasIg && !f.entrou) delete fichas[n]; }
+// subiu de nível neste ciclo
+for (const [nome, f] of Object.entries(fichas)) { const n = nivel(f), a = nivelAntes.get(nome) ?? 1; if (n > a) anotar(agora + 1, nome, "nivel", 0, { nivel: n }); }
 
 // 3) Top 10 das últimas 24 h (vitórias, depois esmagadas)
 const soma = new Map();
@@ -107,6 +142,14 @@ for (const h of historico) {
   if (h.vencedor) { const x = soma.get(h.vencedor) ?? { v: 0, e: 0 }; x.v++; soma.set(h.vencedor, x); }
 }
 const top = [...soma].map(([nome, x]) => ({ nome, vitorias: x.v, esmagadas: x.e })).sort((a, b) => b.vitorias - a.vitorias || b.esmagadas - a.esmagadas).slice(0, 10);
+
+// novo campeão do dia
+if (top[0]?.vitorias && top[0].nome !== campeaoAntes?.nome) anotar(agora + 2, top[0].nome, "campeao", 0);
+// guarda os 150 mais recentes dos últimos 3 dias (sem quem pediu para sair)
+const atividade = [...eventos, ...((atividadeAntiga?.eventos) ?? [])]
+  .filter((e) => e.t > agora - 3 * 864e5 && !bloqueados.has(String(e.nome).toLowerCase()))
+  .sort((a, b) => b.t - a.t).slice(0, 150);
+gravar("atividade.json", { atualizado: iso(agora), eventos: atividade });
 
 agenda.atualizado = iso(agora);
 gravar("agenda.json", agenda); gravar("fichas.json", fichas); gravar("historico.json", historico);
