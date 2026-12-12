@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Acessos · Nave AURA</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<style>
+  body { margin: 0; background: #03050b; color: #e9eef8; font: 15px/1.5 Inter, Arial, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 24px 16px 48px; }
+  a { color: #b9ff38; }
+  .topo { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+  .logo { width: 44px; height: 44px; border-radius: 12px; background: #b9ff38; color: #071000; display: grid; place-items: center; font: 900 22px Arial; }
+  .topo b { display: block; font-size: 19px; color: #fff; }
+  .topo small { color: #8b96a9; }
+  .caixa { background: #0b1017; border: 1px solid rgba(148,169,220,.24); border-radius: 14px; }
+  .numeros { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin: 0 0 16px; }
+  .num { padding: 12px 6px; text-align: center; }
+  .num b { display: block; font-size: 26px; line-height: 1.1; color: #fff; font-variant-numeric: tabular-nums; }
+  .num span { font-size: 12px; color: #8b96a9; }
+  .num.destaque b { color: #b9ff38; }
+  .grafico { padding: 14px 12px 8px; }
+  h2 { margin: 0 0 10px; font-size: 16px; color: #fff; }
+  .barras { display: flex; align-items: flex-end; gap: 3px; height: 180px; border-bottom: 1px solid rgba(148,169,220,.3); }
+  .barra { flex: 1; min-width: 0; background: #b9ff38; border-radius: 3px 3px 0 0; position: relative; }
+  .barra.zero { background: rgba(148,169,220,.25); height: 2px !important; }
+  .barra:hover, .barra:focus { background: #ffc93c; outline: none; }
+  .barra .dica { display: none; position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); background: #fff; color: #03050b;
+    font-size: 12px; font-weight: 700; padding: 4px 8px; border-radius: 6px; white-space: nowrap; z-index: 2; }
+  .barra:hover .dica, .barra:focus .dica { display: block; }
+  .eixo { display: flex; justify-content: space-between; font-size: 11px; color: #8b96a9; padding-top: 4px; }
+  .mapa-caixa { padding: 14px 12px 12px; margin-top: 16px; }
+  #mapa { height: 380px; border-radius: 10px; margin-top: 10px; background: #e9ecef; }
+  .aviso { font-size: 12.5px; color: #8b96a9; }
+  @media (max-width: 560px) { .numeros { grid-template-columns: repeat(2, 1fr); } .num.destaque { grid-column: 1 / -1; } }
+</style>
+</head>
+<body>
+<main>
+  <p><a href="/">← voltar para a nave</a></p>
+  <header class="topo">
+    <div class="logo">A</div>
+    <div><b>Nave AURA · Acessos</b><small>Quantas pessoas visitam nexo.yt</small></div>
+  </header>
+  <div class="numeros">
+    <div class="num caixa destaque"><b id="nTrip">–</b><span>🚀 tripulantes a bordo</span></div>
+    <div class="num caixa"><b id="nHoje">–</b><span>Hoje</span></div>
+    <div class="num caixa"><b id="nSemana">–</b><span>7 dias</span></div>
+    <div class="num caixa"><b id="nMes">–</b><span>Este mês</span></div>
+    <div class="num caixa"><b id="nAno">–</b><span>Este ano</span></div>
+  </div>
+  <div class="grafico caixa">
+    <h2>Acessos por dia (últimos 30 dias)</h2>
+    <div class="barras" id="barras" role="img" aria-label="Gráfico de acessos por dia"></div>
+    <div class="eixo"><span id="eixoIni"></span><span id="eixoFim"></span></div>
+  </div>
+  <div class="mapa-caixa caixa">
+    <h2>🌎 Mapa de acessos</h2>
+    <p class="aviso" style="margin:0">Localização aproximada (cidade) dos últimos 12 meses. Arraste e use o zoom para ver o mundo inteiro.</p>
+    <div id="mapa"></div>
+  </div>
+  <p class="aviso">Conta uma visita por aparelho por dia no site. Não guardamos IP nem dados de quem visita: só o total de cada dia e a cidade aproximada (o ponto é arredondado em cerca de 10 km). Contagem a partir de 12/12/2026. Tripulantes: todos que estão na nave agora, inclusive a tripulação inicial. <a href="/privacidade.html">Privacidade</a></p>
+</main>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script>
+const fmt = (n) => n.toLocaleString('pt-BR');
+const dataBr = (iso) => iso.slice(8, 10) + '/' + iso.slice(5, 7);
+fetch('https://raw.githubusercontent.com/YNSANUZ/edificio-aura/nave/estado/tripulacao.json?t=' + Math.floor(Date.now() / 60000), { cache: 'no-store' })
+  .then((r) => r.json()).then((d) => { document.getElementById('nTrip').textContent = fmt((d.tripulantes || []).length); }).catch(() => {});
+fetch('https://saiunodf.com/naveaura/acessos.php', { cache: 'no-store' }).then((r) => r.json()).then((v) => {
+  document.getElementById('nHoje').textContent = fmt(v.hoje);
+  document.getElementById('nSemana').textContent = fmt(v.semana);
+  document.getElementById('nMes').textContent = fmt(v.mes);
+  document.getElementById('nAno').textContent = fmt(v.ano);
+  const max = Math.max(1, ...v.dias.map((d) => d.n));
+  const caixa = document.getElementById('barras');
+  for (const d of v.dias) {
+    const b = document.createElement('div');
+    b.className = 'barra' + (d.n ? '' : ' zero');
+    b.style.height = (d.n / max * 100) + '%';
+    b.tabIndex = 0;
+    const dica = document.createElement('span');
+    dica.className = 'dica';
+    dica.textContent = dataBr(d.dia) + ': ' + fmt(d.n) + (d.n === 1 ? ' acesso' : ' acessos');
+    b.append(dica);
+    caixa.append(b);
+  }
+  document.getElementById('eixoIni').textContent = dataBr(v.dias[0].dia);
+  document.getElementById('eixoFim').textContent = 'hoje';
+  desenharMapa(v.locais || []);
+}).catch(() => { document.getElementById('barras').textContent = 'Não foi possível carregar agora.'; });
+
+// Mapa do mundo todo (OpenStreetMap, sem chave). Abre no Brasil; arraste/zoom para o resto.
+function desenharMapa(locais) {
+  if (!window.L) { document.getElementById('mapa').textContent = 'Mapa indisponível agora.'; return; }
+  const mapa = L.map('mapa', { worldCopyJump: true, minZoom: 1, maxZoom: 12 }).setView([-15.8, -47.9], 3);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+  }).addTo(mapa);
+  const max = Math.max(1, ...locais.map((l) => l.n));
+  for (const l of locais) {
+    const nome = [l.cidade, l.pais].filter(Boolean).join(' · ') || 'Local aproximado';
+    L.circleMarker([l.lat, l.lon], { radius: 6 + 14 * Math.sqrt(l.n / max), color: '#5d8a10', weight: 1, fillColor: '#b9ff38', fillOpacity: .75 })
+      .bindTooltip(nome + ': ' + fmt(l.n) + (l.n === 1 ? ' acesso' : ' acessos')).addTo(mapa);
+  }
+}
+</script>
+</body>
+</html>
