@@ -4,6 +4,7 @@ Do comentário só guardamos o @, o elemento (pedra/papel/tesoura, se escreveu),
 (comentário que é só um número de 1 a 18 escolhe o personagem; vale o mais novo).
 O texto do comentário NUNCA vai para o site. Depois chama a agenda (node robo/agenda.mjs).
 Uso: python3 robo/robo.py [--sem-instagram]"""
+import datetime
 import json, re, subprocess, sys, time
 from pathlib import Path
 
@@ -32,6 +33,15 @@ def boneco(t):
     """Comentário que é SÓ um número de 1 a 18 (ou 1️⃣..9️⃣, 1️⃣8️⃣) escolhe o boneco."""
     t = re.sub(r"[\s\u200d\ufe0f\u20e3.!]", "", t)
     return int(t) if re.fullmatch(r"[1-9]|1[0-8]", t) and 1 <= int(t) <= BONECOS else None
+
+
+def dia_brasilia(ts):
+    """'2026-12-12T18:00:00+0000' -> '2026-12-12' no horário de Brasília (UTC-3)."""
+    try:
+        d = datetime.datetime.strptime(ts[:19], "%Y-%m-%dT%H:%M:%S") - datetime.timedelta(hours=3)
+        return d.strftime("%Y-%m-%d")
+    except ValueError:
+        return ""
 
 
 def clima(t):
@@ -67,7 +77,9 @@ def montar_tripulacao(usar_instagram=True):
                 if not u or u == DONO:
                     continue
                 nome, ts, txt = "@" + u, c.get("timestamp", ""), c.get("text") or ""
-                t = reais.setdefault(nome, {"nome": nome, "el": None, "humor": None, "desde": ts, "_ultimo": "", "_boneco_ts": ""})
+                t = reais.setdefault(nome, {"nome": nome, "el": None, "humor": None, "desde": ts, "_ultimo": "", "_boneco_ts": "", "_dias": set(), "_posts": set()})
+                if ts: t["_dias"].add(dia_brasilia(ts))   # XP: cada dia com comentário e cada post diferente comentado
+                t["_posts"].add(str(post["id"]))
                 if boneco(txt) and ts >= t["_boneco_ts"]:   # o número mais novo escolhe o personagem
                     t["boneco"], t["_boneco_ts"] = boneco(txt), ts
                 t["desde"] = min(t["desde"], ts) if t["desde"] else ts
@@ -82,7 +94,10 @@ def montar_tripulacao(usar_instagram=True):
             if not t.get("inicial"): reais[t["nome"]] = t
     iniciais = json.loads((ESTADO / "membros_iniciais.json").read_text(encoding="utf-8"))
     lista = sorted((t for n, t in reais.items() if n not in bloq), key=lambda t: t.get("desde", ""))
-    for t in lista: t.pop("_ultimo", None); t.pop("_boneco_ts", None)
+    for t in lista:
+        t.pop("_ultimo", None); t.pop("_boneco_ts", None)
+        if "_dias" in t: t["dias"] = sorted(d for d in t.pop("_dias") if d)
+        if "_posts" in t: t["posts"] = sorted(t.pop("_posts"))
     lista += [{"nome": n, "el": None, "humor": None, "inicial": True} for n in iniciais if n not in reais and n not in bloq]
     arq.write_text(json.dumps({"atualizado": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "tripulantes": lista},
                               ensure_ascii=False, indent=1) + "\n", encoding="utf-8")

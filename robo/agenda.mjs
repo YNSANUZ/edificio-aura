@@ -19,7 +19,19 @@ const bloqueados = new Set(existsSync(join(PASTA, "bloqueados.txt"))
   ? readFileSync(join(PASTA, "bloqueados.txt"), "utf8").split(/\r?\n/).map((s) => s.trim().toLowerCase().replace(/^@?/, "@")).filter((s) => s.length > 1) : []);
 
 const ficha = (nome) => (fichas[nome] ??= { esmagou: 0, esmagado: 0, vitorias: 0, batalhas: 0 });
-const nivel = (f) => 1 + Math.floor(Math.sqrt((f.esmagou * 10 + f.vitorias * 60 + f.batalhas * 3) / 200));
+// XP: batalhas + usar o Instagram (cada dia com comentário +300, cada post diferente comentado +100). Igual em src/batalha.ts
+const XP_DIA = 300, XP_POST = 100;
+const nivel = (f) => 1 + Math.floor(Math.sqrt((f.esmagou * 10 + f.vitorias * 60 + f.batalhas * 3 + (f.dias ?? 0) * XP_DIA + (f.posts ?? 0) * XP_POST) / 200));
+
+// 0) comentários viram XP: soma só dia e post ainda não contados (guarda os recentes para não contar duas vezes)
+for (const t of trip) {
+  if (t.inicial || bloqueados.has(t.nome.toLowerCase()) || (!t.dias?.length && !t.posts?.length)) continue;
+  const f = ficha(t.nome), vistos = (f.vistos ??= { d: [], p: [] });
+  const novosD = (t.dias ?? []).filter((d) => !vistos.d.includes(d)), novosP = (t.posts ?? []).filter((p) => !vistos.p.includes(p));
+  f.dias = (f.dias ?? 0) + novosD.length; f.posts = (f.posts ?? 0) + novosP.length;
+  vistos.d = [...new Set([...vistos.d, ...novosD])].sort().slice(-20);
+  vistos.p = [...new Set([...vistos.p, ...novosP])].slice(-80);
+}
 
 // 1) rodadas que já terminaram entram nas fichas e no histórico (só depois de passarem no site, para não estragar a surpresa)
 for (const r of agenda.rodadas) {
@@ -60,7 +72,7 @@ while (proxima < agora + 40 * 60e3) {
   agenda.rodadas.push({ id: iso(proxima), seed, inicio: proxima, duracao: Math.round(res.duracao * 100) / 100, inscritos, resultado: res });
   proxima += (res.duracao + RESUMO + ESPERA) * 1000;
 }
-for (const n of Object.keys(fichas)) { const f = fichas[n]; if (!f.esmagou && !f.esmagado && !f.vitorias && !f.batalhas) delete fichas[n]; }
+for (const n of Object.keys(fichas)) { const f = fichas[n]; if (!f.esmagou && !f.esmagado && !f.vitorias && !f.batalhas && !f.dias && !f.posts) delete fichas[n]; }
 
 // 3) Top 10 das últimas 24 h (vitórias, depois esmagadas)
 const soma = new Map();
