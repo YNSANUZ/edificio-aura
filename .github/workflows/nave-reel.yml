@@ -22,7 +22,7 @@ permissions:
 jobs:
   reel:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 180
     env:
       IG_TOKEN: ${{ secrets.IG_TOKEN }}
       IG_DM_TOKEN: ${{ secrets.IG_DM_TOKEN }}
@@ -45,6 +45,8 @@ jobs:
 
       - name: Grava (e posta, se não for ensaio)
         working-directory: nave
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           if [ "$MODO" = "ensaio" ]; then python3 robo/reel.py ../site --ensaio; else python3 robo/reel.py ../site; fi
 
