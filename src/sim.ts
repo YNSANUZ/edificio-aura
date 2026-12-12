@@ -10,7 +10,11 @@ export const DT = 0.05;        // passo fixo (20 por segundo)
 export const ENTRADA = 6.5;    // segundos aparecendo antes de andar
 export const TREGUA = 11;      // ninguém esmaga antes disso
 export const PULO = 0.75;      // duração do pulo que esmaga
-export const RAIO = 12.2;      // área do convés onde andam
+export const RAIO = 15.4;      // área do convés onde andam (convés sem bancos desde 12/12/2026)
+export const RAIO_ANTIGO = 12.2;
+export const CORTE_RAIO = 1797105600000;   // 12/12/2026 17:00 (Brasília): rodadas antes disso usam o raio antigo
+/** raio da rodada pelo horário de início (sem início = raio novo) */
+export const raioDe = (inicio?: number) => (inicio != null && inicio < CORTE_RAIO ? RAIO_ANTIGO : RAIO);
 export const RESUMO = 12.8;    // resumo depois do fim (aparece, fica 10 s, some)
 export const ESPERA = 60;      // contagem até a próxima
 export const LIMITE = 900;     // segurança: nenhuma rodada passa de 15 min
@@ -30,9 +34,9 @@ export function rng(seed: number) {
   };
 }
 
-export function criarSim(seed: number, inscritos: InscritoSim[]) {
-  const r = rng(seed);
-  const ponto = () => { for (;;) { const x = (r() * 2 - 1) * RAIO, z = (r() * 2 - 1) * RAIO; if (x * x + z * z <= RAIO * RAIO) return { x, z }; } };
+export function criarSim(seed: number, inscritos: InscritoSim[], inicio?: number) {
+  const r = rng(seed), R = raioDe(inicio);
+  const ponto = () => { for (;;) { const x = (r() * 2 - 1) * R, z = (r() * 2 - 1) * R; if (x * x + z * z <= R * R) return { x, z }; } };
   const L: LutadorSim[] = [];
   for (const ins of inscritos) {
     let p = ponto();
@@ -100,8 +104,8 @@ export function criarSim(seed: number, inscritos: InscritoSim[]) {
 }
 
 /** Roda a rodada inteira de uma vez (usado pelo robô para saber duração e resultado). */
-export function resultado(seed: number, inscritos: InscritoSim[]) {
-  const s = criarSim(seed, inscritos);
+export function resultado(seed: number, inscritos: InscritoSim[], inicio?: number) {
+  const s = criarSim(seed, inscritos, inicio);
   while (s.fim < 0) s.passo();
   const L = s.lutadores, vivos = L.filter((l) => l.vivo);
   const destaque = L.filter((l) => l.nome).sort((a, b) => b.esmagou - a.esmagou)[0];

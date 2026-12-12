@@ -19,7 +19,7 @@ const bloqueados = new Set(existsSync(join(PASTA, "bloqueados.txt"))
   ? readFileSync(join(PASTA, "bloqueados.txt"), "utf8").split(/\r?\n/).map((s) => s.trim().toLowerCase().replace(/^@?/, "@")).filter((s) => s.length > 1) : []);
 
 const ficha = (nome) => (fichas[nome] ??= { esmagou: 0, esmagado: 0, vitorias: 0, batalhas: 0 });
-const nivel = (f) => 1 + Math.floor(Math.sqrt((f.esmagou * 10 + f.vitorias * 60 + f.batalhas * 3) / 30));
+const nivel = (f) => 1 + Math.floor(Math.sqrt((f.esmagou * 10 + f.vitorias * 60 + f.batalhas * 3) / 200));
 
 // 1) rodadas que já terminaram entram nas fichas e no histórico (só depois de passarem no site, para não estragar a surpresa)
 for (const r of agenda.rodadas) {
@@ -56,7 +56,7 @@ while (proxima < agora + 40 * 60e3) {
     return { nome: t.nome, el: t.el ?? ELEMENTOS[Math.floor(r() * 3)], f: nivel(f) * 1e8 + f.vitorias * 1e4 + f.esmagou, h: t.humor ?? null };
   });
   while (inscritos.length < 30) inscritos.push({ nome: null, el: ELEMENTOS[Math.floor(r() * 3)], f: 0, h: null });
-  const res = resultado(seed, inscritos);
+  const res = resultado(seed, inscritos, proxima);
   agenda.rodadas.push({ id: iso(proxima), seed, inicio: proxima, duracao: Math.round(res.duracao * 100) / 100, inscritos, resultado: res });
   proxima += (res.duracao + RESUMO + ESPERA) * 1000;
 }
