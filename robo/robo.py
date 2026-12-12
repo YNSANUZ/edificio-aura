@@ -36,6 +36,42 @@ def boneco(t):
     return int(t) if re.fullmatch(r"[1-9]|[12][0-9]|3[0-7]", t) and 1 <= int(t) <= BONECOS else None
 
 
+# ---------- contra spam ----------
+POSTS_POR_DIA = 5   # posts diferentes que valem XP no mesmo dia (+100 cada)
+_LINK = re.compile(r"https?://|www\.|\b[\w-]+\.(com|net|org|br|me|ly|io|link|site|shop|store|xyz|app|gg|tv|co)\b|bit\.ly|wa\.me|t\.me", re.I)
+_EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+")
+_FONE = re.compile(r"(\+?\d[\d\s().-]{8,}\d)")
+_MENCAO = re.compile(r"@[\w.]+")
+_OFENSA = re.compile(r"\b(porra|caralh\w*|merda|puta\w*|put[oa]|fdp|vtnc|vsf|foda-?se|fod[ae]r?|buceta|pau no cu|cu\b|arrombad\w*|viad\w*|bicha|corno|otari\w*|babaca|imbecil|idiota|retardad\w*|vagabund\w*|piranha|safad\w*|nazis\w*|macac[oa]s?|estupr\w*|suic[ií]d\w*|se mat[ae]|pedof\w*|nude\w*|porn\w*|xvideos|onlyfans|privacy)\b", re.I)
+
+
+def spam(t):
+    """Comentário que não conta: link, e-mail, telefone/contato, 4+ menções ou ofensa/tema pesado."""
+    if _LINK.search(t) or _EMAIL.search(t): return True
+    if any(len(re.sub(r"\D", "", m)) >= 9 for m in _FONE.findall(_MENCAO.sub(" ", t))): return True   # @usuario123456789 não é telefone
+    if len(_MENCAO.findall(t)) >= 4: return True
+    return bool(_OFENSA.search(t))
+
+
+def texto_base(t):
+    """Texto sem emoji, pontuação e espaços repetidos (para achar copiar-e-colar)."""
+    return re.sub(r"\s+", " ", re.sub(r"[^\w\s]", "", t.lower())).strip()
+
+
+def posts_que_valem(coments):
+    """[(ts, post, texto)] -> posts que valem XP: até POSTS_POR_DIA por dia; o mesmo texto em vários posts no mesmo dia vale 1."""
+    vale, por_dia = set(), {}
+    for ts, post, txt in sorted(coments):
+        d = dia_brasilia(ts) if ts else ""
+        dia = por_dia.setdefault(d, {"posts": set(), "textos": set()})
+        if post in vale or post in dia["posts"]: continue
+        base = texto_base(txt)
+        if base and base in dia["textos"]: continue   # copiar e colar
+        if len(dia["posts"]) >= POSTS_POR_DIA: continue
+        dia["posts"].add(post); dia["textos"].add(base); vale.add(post)
+    return vale
+
+
 def dia_brasilia(ts):
     """'2026-12-12T18:00:00+0000' -> '2026-12-12' no horário de Brasília (UTC-3)."""
     try:
@@ -70,6 +106,7 @@ def montar_tripulacao(usar_instagram=True):
     reais = {}
     if usar_instagram:
         conta = instagram.escolher()
+        descartados = 0
         for post in conta.posts_recentes(dias=DIAS):
             if not post.get("comments_count"):
                 continue
@@ -78,9 +115,12 @@ def montar_tripulacao(usar_instagram=True):
                 if not u or u == DONO:
                     continue
                 nome, ts, txt = "@" + u, c.get("timestamp", ""), c.get("text") or ""
-                t = reais.setdefault(nome, {"nome": nome, "el": None, "humor": None, "desde": ts, "_ultimo": "", "_boneco_ts": "", "_dias": set(), "_posts": set(), "_ig": {}})
+                if spam(txt):   # não conta para nada (nem embarca, nem XP, nem time/boneco)
+                    descartados += 1
+                    continue
+                t = reais.setdefault(nome, {"nome": nome, "el": None, "humor": None, "desde": ts, "_ultimo": "", "_boneco_ts": "", "_dias": set(), "_coment": [], "_ig": {}})
                 if ts: t["_dias"].add(dia_brasilia(ts))   # XP: cada dia com comentário e cada post diferente comentado
-                t["_posts"].add(str(post["id"]))
+                t["_coment"].append((ts, str(post["id"]), txt))
                 # XP: curtidas que o comentário recebeu no Instagram (até CURTIDAS_IG_MAX por comentário)
                 if c.get("id"): t["_ig"][str(c["id"])] = min(int(c.get("like_count") or 0), CURTIDAS_IG_MAX)
                 if boneco(txt) and ts >= t["_boneco_ts"]:   # o número mais novo escolhe o personagem
@@ -92,6 +132,7 @@ def montar_tripulacao(usar_instagram=True):
                     if elemento(txt): t["el"] = elemento(txt)
                 elif not t["el"] and elemento(txt):
                     t["el"] = elemento(txt)
+        print(f"comentários descartados (spam/ofensa/contato): {descartados}")
     else:   # teste sem Instagram: mantém quem já estava
         for t in antigo["tripulantes"]:
             if not t.get("inicial"): reais[t["nome"]] = t
@@ -100,7 +141,7 @@ def montar_tripulacao(usar_instagram=True):
     for t in lista:
         t.pop("_ultimo", None); t.pop("_boneco_ts", None)
         if "_dias" in t: t["dias"] = sorted(d for d in t.pop("_dias") if d)
-        if "_posts" in t: t["posts"] = sorted(t.pop("_posts"))
+        if "_coment" in t: t["posts"] = sorted(posts_que_valem(t.pop("_coment")))
         if "_ig" in t:
             ig = {k: v for k, v in t.pop("_ig").items() if v > 0}
             if ig: t["ig"] = ig
