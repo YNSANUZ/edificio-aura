@@ -1,7 +1,7 @@
 """Robô da Nave AURA: lê os comentários dos posts do @comenteaura e monta a tripulação.
 Quem comenta em QUALQUER post vira tripulante (ganha quarto e entra nas batalhas).
 Do comentário só guardamos o @, o elemento (pedra/papel/tesoura, se escreveu), o clima (emoji) e o boneco
-(comentário que é só um número de 1 a 18 escolhe o personagem; vale o mais novo).
+(comentário que é só um número de 1 a 37 escolhe o personagem; vale o mais novo).
 O texto do comentário NUNCA vai para o site. Depois chama a agenda (node robo/agenda.mjs).
 Uso: python3 robo/robo.py [--sem-instagram]"""
 import datetime
@@ -26,13 +26,13 @@ def elemento(t):
     return None
 
 
-BONECOS = 18   # personagens 1..18 (public/models/kenney, ordem de src/cena.ts)
+BONECOS = 37   # personagens 1..37 (public/models/kenney, ordem de src/cena.ts)
 
 
 def boneco(t):
-    """Comentário que é SÓ um número de 1 a 18 (ou 1️⃣..9️⃣, 1️⃣8️⃣) escolhe o boneco."""
+    """Comentário que é SÓ um número de 1 a 37 (ou com emojis 1️⃣..9️⃣, ex.: 3️⃣7️⃣) escolhe o boneco."""
     t = re.sub(r"[\s\u200d\ufe0f\u20e3.!]", "", t)
-    return int(t) if re.fullmatch(r"[1-9]|1[0-8]", t) and 1 <= int(t) <= BONECOS else None
+    return int(t) if re.fullmatch(r"[1-9]|[12][0-9]|3[0-7]", t) and 1 <= int(t) <= BONECOS else None
 
 
 def dia_brasilia(ts):
