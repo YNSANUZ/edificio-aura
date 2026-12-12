@@ -1,11 +1,11 @@
-# Reel diário da NAVE AURA: todo dia às 19h30 (Brasília) grava uma batalha oficial do dia
-# (o próprio nexo.yt, quadro a quadro) com o campeão das últimas 24 h e POSTA no @comenteaura.
+# Reel diário da NAVE AURA: grava uma batalha oficial do dia (o próprio nexo.yt, quadro a quadro)
+# com o campeão das últimas 24 h e POSTA no @comenteaura ao meio-dia (Brasília).
+# Quem dispara é o robô "Nave AURA" (robo/precisa_reel.py) a partir das 11h00, com 2ª chance às 19h45.
+# Não tem mais "schedule": o GitHub atrasava o horário em até 13 h.
 # Rodar à mão: aba Actions > "Reel da Nave" > Run workflow (modo ensaio = grava e guarda o vídeo, não posta).
 name: Reel da Nave
 
 on:
-  schedule:
-    - cron: "30 22 * * *"
   workflow_dispatch:
     inputs:
       modo:
