@@ -16,6 +16,7 @@ import instagram  # noqa: E402
 
 DONO = "comenteaura"
 DIAS = 14   # comentários dos posts das últimas 2 semanas
+CURTIDAS_IG_MAX = 50   # curtidas de um comentário que valem XP (teto contra curtida comprada)
 
 
 def elemento(t):
@@ -77,9 +78,11 @@ def montar_tripulacao(usar_instagram=True):
                 if not u or u == DONO:
                     continue
                 nome, ts, txt = "@" + u, c.get("timestamp", ""), c.get("text") or ""
-                t = reais.setdefault(nome, {"nome": nome, "el": None, "humor": None, "desde": ts, "_ultimo": "", "_boneco_ts": "", "_dias": set(), "_posts": set()})
+                t = reais.setdefault(nome, {"nome": nome, "el": None, "humor": None, "desde": ts, "_ultimo": "", "_boneco_ts": "", "_dias": set(), "_posts": set(), "_ig": {}})
                 if ts: t["_dias"].add(dia_brasilia(ts))   # XP: cada dia com comentário e cada post diferente comentado
                 t["_posts"].add(str(post["id"]))
+                # XP: curtidas que o comentário recebeu no Instagram (até CURTIDAS_IG_MAX por comentário)
+                if c.get("id"): t["_ig"][str(c["id"])] = min(int(c.get("like_count") or 0), CURTIDAS_IG_MAX)
                 if boneco(txt) and ts >= t["_boneco_ts"]:   # o número mais novo escolhe o personagem
                     t["boneco"], t["_boneco_ts"] = boneco(txt), ts
                 t["desde"] = min(t["desde"], ts) if t["desde"] else ts
@@ -98,6 +101,9 @@ def montar_tripulacao(usar_instagram=True):
         t.pop("_ultimo", None); t.pop("_boneco_ts", None)
         if "_dias" in t: t["dias"] = sorted(d for d in t.pop("_dias") if d)
         if "_posts" in t: t["posts"] = sorted(t.pop("_posts"))
+        if "_ig" in t:
+            ig = {k: v for k, v in t.pop("_ig").items() if v > 0}
+            if ig: t["ig"] = ig
     lista += [{"nome": n, "el": None, "humor": None, "inicial": True} for n in iniciais if n not in reais and n not in bloq]
     arq.write_text(json.dumps({"atualizado": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "tripulantes": lista},
                               ensure_ascii=False, indent=1) + "\n", encoding="utf-8")

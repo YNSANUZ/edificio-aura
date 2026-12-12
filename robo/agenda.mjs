@@ -20,10 +20,10 @@ const bloqueados = new Set(existsSync(join(PASTA, "bloqueados.txt"))
 
 const ficha = (nome) => (fichas[nome] ??= { esmagou: 0, esmagado: 0, vitorias: 0, batalhas: 0 });
 // XP: batalhas + usar o Instagram (cada dia com comentário +300, cada post diferente comentado +100). Igual em src/batalha.ts
-// e curtidas no quarto (+20 cada; +100 a cada 10 no mesmo dia)
-const XP_DIA = 300, XP_POST = 100, XP_CURTIDA = 20, XP_BONUS = 100;
+// e curtidas no quarto (+20 cada; +100 a cada 10 no mesmo dia) e curtidas nos comentários do Instagram (+10 cada, até 50 por comentário)
+const XP_DIA = 300, XP_POST = 100, XP_CURTIDA = 20, XP_BONUS = 100, XP_CURTIDA_IG = 10;
 const nivel = (f) => 1 + Math.floor(Math.sqrt((f.esmagou * 10 + f.vitorias * 60 + f.batalhas * 3 + (f.dias ?? 0) * XP_DIA + (f.posts ?? 0) * XP_POST
-  + (f.curtidas ?? 0) * XP_CURTIDA + (f.bonusCurtidas ?? 0) * XP_BONUS) / 200));
+  + (f.curtidas ?? 0) * XP_CURTIDA + (f.bonusCurtidas ?? 0) * XP_BONUS + (f.curtidasIg ?? 0) * XP_CURTIDA_IG) / 200));
 
 // 0a) curtidas e visitas dos quartos (API na Hostinger); se falhar, fica o que já estava na ficha
 try {
@@ -45,6 +45,17 @@ for (const t of trip) {
   f.dias = (f.dias ?? 0) + novosD.length; f.posts = (f.posts ?? 0) + novosP.length;
   vistos.d = [...new Set([...vistos.d, ...novosD])].sort().slice(-20);
   vistos.p = [...new Set([...vistos.p, ...novosP])].slice(-80);
+}
+
+// 0b) curtidas dos comentários no Instagram: soma só o que cresceu em cada comentário (o comentário some da lista depois de 2 semanas, o XP fica)
+for (const t of trip) {
+  if (t.inicial || bloqueados.has(t.nome.toLowerCase()) || !t.ig) continue;
+  const f = ficha(t.nome), vistos = (f.igVistos ??= {});
+  for (const [id, n] of Object.entries(t.ig)) {
+    const antes = vistos[id] ?? 0, agoraN = Math.min(50, n | 0);
+    if (agoraN > antes) { f.curtidasIg = (f.curtidasIg ?? 0) + (agoraN - antes); vistos[id] = agoraN; }
+  }
+  const ids = Object.keys(vistos); if (ids.length > 300) for (const id of ids.slice(0, ids.length - 300)) delete vistos[id];
 }
 
 // 1) rodadas que já terminaram entram nas fichas e no histórico (só depois de passarem no site, para não estragar a surpresa)
@@ -86,7 +97,7 @@ while (proxima < agora + 40 * 60e3) {
   agenda.rodadas.push({ id: iso(proxima), seed, inicio: proxima, duracao: Math.round(res.duracao * 100) / 100, inscritos, resultado: res });
   proxima += (res.duracao + RESUMO + ESPERA) * 1000;
 }
-for (const n of Object.keys(fichas)) { const f = fichas[n]; if (!f.esmagou && !f.esmagado && !f.vitorias && !f.batalhas && !f.dias && !f.posts && !f.curtidas) delete fichas[n]; }
+for (const n of Object.keys(fichas)) { const f = fichas[n]; if (!f.esmagou && !f.esmagado && !f.vitorias && !f.batalhas && !f.dias && !f.posts && !f.curtidas && !f.curtidasIg) delete fichas[n]; }
 
 // 3) Top 10 das últimas 24 h (vitórias, depois esmagadas)
 const soma = new Map();
