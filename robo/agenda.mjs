@@ -20,8 +20,22 @@ const bloqueados = new Set(existsSync(join(PASTA, "bloqueados.txt"))
 
 const ficha = (nome) => (fichas[nome] ??= { esmagou: 0, esmagado: 0, vitorias: 0, batalhas: 0 });
 // XP: batalhas + usar o Instagram (cada dia com comentário +300, cada post diferente comentado +100). Igual em src/batalha.ts
-const XP_DIA = 300, XP_POST = 100;
-const nivel = (f) => 1 + Math.floor(Math.sqrt((f.esmagou * 10 + f.vitorias * 60 + f.batalhas * 3 + (f.dias ?? 0) * XP_DIA + (f.posts ?? 0) * XP_POST) / 200));
+// e curtidas no quarto (+20 cada; +100 a cada 10 no mesmo dia)
+const XP_DIA = 300, XP_POST = 100, XP_CURTIDA = 20, XP_BONUS = 100;
+const nivel = (f) => 1 + Math.floor(Math.sqrt((f.esmagou * 10 + f.vitorias * 60 + f.batalhas * 3 + (f.dias ?? 0) * XP_DIA + (f.posts ?? 0) * XP_POST
+  + (f.curtidas ?? 0) * XP_CURTIDA + (f.bonusCurtidas ?? 0) * XP_BONUS) / 200));
+
+// 0a) curtidas e visitas dos quartos (API na Hostinger); se falhar, fica o que já estava na ficha
+try {
+  const r = await fetch("https://saiunodf.com/naveaura/?todos=1", { signal: AbortSignal.timeout(10000), headers: { "User-Agent": "NaveAura-robo" } });
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  const todos = await r.json(), nomes = new Set(trip.map((t) => t.nome.toLowerCase()));
+  for (const [n, x] of Object.entries(todos)) {
+    if (!nomes.has(n) || bloqueados.has(n)) continue;
+    const nome = trip.find((t) => t.nome.toLowerCase() === n).nome, f = ficha(nome);
+    f.curtidas = x.c | 0; f.bonusCurtidas = x.b | 0; f.visitas = x.v | 0;
+  }
+} catch (e) { console.log("curtidas: sem resposta da API (" + e.message + ")"); }
 
 // 0) comentários viram XP: soma só dia e post ainda não contados (guarda os recentes para não contar duas vezes)
 for (const t of trip) {
@@ -72,7 +86,7 @@ while (proxima < agora + 40 * 60e3) {
   agenda.rodadas.push({ id: iso(proxima), seed, inicio: proxima, duracao: Math.round(res.duracao * 100) / 100, inscritos, resultado: res });
   proxima += (res.duracao + RESUMO + ESPERA) * 1000;
 }
-for (const n of Object.keys(fichas)) { const f = fichas[n]; if (!f.esmagou && !f.esmagado && !f.vitorias && !f.batalhas && !f.dias && !f.posts) delete fichas[n]; }
+for (const n of Object.keys(fichas)) { const f = fichas[n]; if (!f.esmagou && !f.esmagado && !f.vitorias && !f.batalhas && !f.dias && !f.posts && !f.curtidas) delete fichas[n]; }
 
 // 3) Top 10 das últimas 24 h (vitórias, depois esmagadas)
 const soma = new Map();
