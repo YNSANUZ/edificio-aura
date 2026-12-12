@@ -76,7 +76,9 @@ class Conta:
                 log(f"  envio falhou ({e}); tentativa {tentativa + 1}/{tentativas}")
                 if tentativa == tentativas - 1:
                     raise
-                time.sleep(45)
+                espera = (60, 180, 300, 300, 300)[min(tentativa, 4)]   # espaçado: o Instagram costuma aceitar depois de alguns minutos
+                log(f"  espero {espera // 60} min antes de tentar de novo")
+                time.sleep(espera)
         pub = self.post(f"{self.user}/media_publish", creation_id=cid)
         mid = pub["id"]
         try:
@@ -85,13 +87,27 @@ class Conta:
             link = None
         return mid, link
 
-    def _enviar_reel(self, arquivo, legenda, log):
-        cont = self.post(f"{self.user}/media", media_type="REELS", upload_type="resumable", caption=legenda, share_to_feed="true")
-        cid = cont["id"]
-        uri = cont.get("uri") or f"https://rupload.facebook.com/ig-api-upload/{VER}/{cid}"
-        log(f"  contêiner {cid}; enviando {arquivo.stat().st_size // 1024} KB")
-        _req("POST", uri, dados=arquivo.read_bytes(), tempo=600, cabecalhos={
-            "Authorization": f"OAuth {self.token}", "offset": "0", "file_size": str(arquivo.stat().st_size)})
+    def postar_reel_url(self, url, legenda, log=print, tentativas=2):
+        """Outro caminho: o Instagram baixa o vídeo de um endereço público (video_url) em vez de receber o arquivo."""
+        for tentativa in range(tentativas):
+            try:
+                cid = self.post(f"{self.user}/media", media_type="REELS", video_url=url, caption=legenda, share_to_feed="true")["id"]
+                log(f"  contêiner {cid} (por endereço)")
+                self._esperar_processar(cid)
+                break
+            except Exception as e:
+                log(f"  envio por endereço falhou ({e}); tentativa {tentativa + 1}/{tentativas}")
+                if tentativa == tentativas - 1:
+                    raise
+                time.sleep(180)
+        mid = self.post(f"{self.user}/media_publish", creation_id=cid)["id"]
+        try:
+            link = self.get(mid, fields="permalink").get("permalink")
+        except ErroIG:
+            link = None
+        return mid, link
+
+    def _esperar_processar(self, cid):
         for _ in range(60):   # até ~10 min processando
             st = self.get(cid, fields="status_code,status")
             if st.get("status_code") == "FINISHED":
@@ -100,6 +116,15 @@ class Conta:
                 raise ErroIG(f"o Instagram recusou o vídeo: {st}")
             time.sleep(10)
         raise ErroIG("o Instagram demorou demais para processar o vídeo")
+
+    def _enviar_reel(self, arquivo, legenda, log):
+        cont = self.post(f"{self.user}/media", media_type="REELS", upload_type="resumable", caption=legenda, share_to_feed="true")
+        cid = cont["id"]
+        uri = cont.get("uri") or f"https://rupload.facebook.com/ig-api-upload/{VER}/{cid}"
+        log(f"  contêiner {cid}; enviando {arquivo.stat().st_size // 1024} KB")
+        _req("POST", uri, dados=arquivo.read_bytes(), tempo=600, cabecalhos={
+            "Authorization": f"OAuth {self.token}", "offset": "0", "file_size": str(arquivo.stat().st_size)})
+        return self._esperar_processar(cid)
 
 
 def contas_possiveis():

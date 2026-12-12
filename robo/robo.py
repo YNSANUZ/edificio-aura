@@ -121,6 +121,7 @@ def montar_tripulacao(usar_instagram=True):
                 t = reais.setdefault(nome, {"nome": nome, "el": None, "humor": None, "desde": ts, "_ultimo": "", "_boneco_ts": "", "_dias": set(), "_coment": [], "_ig": {}})
                 if ts: t["_dias"].add(dia_brasilia(ts))   # XP: cada dia com comentário e cada post diferente comentado
                 t["_coment"].append((ts, str(post["id"]), txt))
+                t["_post_ts"] = max(t.get("_post_ts", 0), post.get("_ts", 0))   # a vaga vale até o post mais novo comentado sair da janela
                 # XP: curtidas que o comentário recebeu no Instagram (até CURTIDAS_IG_MAX por comentário)
                 if c.get("id"): t["_ig"][str(c["id"])] = min(int(c.get("like_count") or 0), CURTIDAS_IG_MAX)
                 if boneco(txt) and ts >= t["_boneco_ts"]:   # o número mais novo escolhe o personagem
@@ -142,6 +143,8 @@ def montar_tripulacao(usar_instagram=True):
         t.pop("_ultimo", None); t.pop("_boneco_ts", None)
         if "_dias" in t: t["dias"] = sorted(d for d in t.pop("_dias") if d)
         if "_coment" in t: t["posts"] = sorted(posts_que_valem(t.pop("_coment")))
+        if t.get("_post_ts"): t["vence"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(t.pop("_post_ts") + DIAS * 86400))
+        t.pop("_post_ts", None)
         if "_ig" in t:
             ig = {k: v for k, v in t.pop("_ig").items() if v > 0}
             if ig: t["ig"] = ig

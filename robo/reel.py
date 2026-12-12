@@ -130,6 +130,28 @@ def legenda(rodada, top):
     return "\n".join(linhas)
 
 
+TAG = f"reel-{hoje}"
+
+
+def endereco_publico(arquivo):
+    """Põe o vídeo num "release" temporário do repositório (só no GitHub Actions) e devolve o endereço público."""
+    repo = os.environ.get("GITHUB_REPOSITORY")
+    if not repo or not shutil.which("gh"):
+        return None
+    apagar_endereco()
+    r = subprocess.run(["gh", "release", "create", TAG, str(arquivo), "-R", repo, "--title", f"Reel {hoje} (temporário)", "--notes", "Vídeo temporário para o envio ao Instagram; apagado em seguida."],
+                       capture_output=True, text=True)
+    if r.returncode:
+        print("não consegui criar o endereço público:", r.stderr[-300:]); return None
+    return f"https://github.com/{repo}/releases/download/{TAG}/{Path(arquivo).name}"
+
+
+def apagar_endereco():
+    repo = os.environ.get("GITHUB_REPOSITORY")
+    if repo and shutil.which("gh"):
+        subprocess.run(["gh", "release", "delete", TAG, "-R", repo, "--yes", "--cleanup-tag"], capture_output=True)
+
+
 def esperar_meio_dia():
     """Se ficou pronto de manhã (entre 9h e 12h, Brasília), segura o envio até 12h00."""
     br = time.gmtime(time.time() - 3 * 3600)
@@ -179,7 +201,17 @@ def main():
                         "-pix_fmt", "yuv420p", "-color_range", "tv", "-g", "60", "-crf", "18", "-maxrate", "8M", "-bufsize", "16M", "-preset", "slow", "-tune", "animation",
                         "-c:a", "copy", "-movflags", "+faststart", str(leve)], check=True)
         print("tentando a versão leve:", leve.stat().st_size // 1024, "KB")
-        mid, link = conta.postar_reel(leve, texto, tentativas=3)
+        try:
+            mid, link = conta.postar_reel(leve, texto, tentativas=3)
+        except Exception as e2:   # último caminho: o Instagram baixa o vídeo (qualidade máxima) de um endereço público temporário
+            print("versão leve recusada:", e2)
+            url = endereco_publico(final)
+            if not url:
+                raise
+            try:
+                mid, link = conta.postar_reel_url(url, texto)
+            finally:
+                apagar_endereco()
     feitos.append({"dia": hoje, "rodada": rodada["id"], "media": mid, "link": link})
     (ESTADO / "reels.json").write_text(json.dumps(feitos[-60:], ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     print("postado:", link)

@@ -18,12 +18,26 @@ let historico = ler("historico.json", []);
 const bloqueados = new Set(existsSync(join(PASTA, "bloqueados.txt"))
   ? readFileSync(join(PASTA, "bloqueados.txt"), "utf8").split(/\r?\n/).map((s) => s.trim().toLowerCase().replace(/^@?/, "@")).filter((s) => s.length > 1) : []);
 
-const ficha = (nome) => (fichas[nome] ??= { esmagou: 0, esmagado: 0, vitorias: 0, batalhas: 0 });
+const ficha = (nome) => (fichas[nome] ??= { esmagou: 0, esmagado: 0, vitorias: 0, batalhas: 0, xpBat: 0 });
 // XP: batalhas + usar o Instagram (cada dia com comentário +300, cada post diferente comentado +100). Igual em src/batalha.ts
 // e curtidas no quarto (+20 cada; +100 a cada 10 no mesmo dia) e curtidas nos comentários do Instagram (+10 cada, até 50 por comentário)
-const XP_DIA = 300, XP_POST = 100, XP_CURTIDA = 20, XP_BONUS = 100, XP_CURTIDA_IG = 10;
-const nivel = (f) => 1 + Math.floor(Math.sqrt((f.esmagou * 10 + f.vitorias * 60 + f.batalhas * 3 + (f.dias ?? 0) * XP_DIA + (f.posts ?? 0) * XP_POST
+// Desde 12/12 (noite): dia com comentário vale 500; dias seguidos dão bônus (+100 por dia de sequência, até +500);
+// batalhas dão no máximo TETO_BAT XP por dia (xpBat guarda o XP de batalha; quem já tinha ficha começou com o que já tinha ganho).
+const XP_DIA = 500, XP_POST = 100, XP_CURTIDA = 20, XP_BONUS = 100, XP_CURTIDA_IG = 10, XP_SEQ = 100, SEQ_MAX = 5, TETO_BAT = 600;
+const xpBatContado = (f) => f.esmagou * 10 + f.vitorias * 60 + f.batalhas * 3;
+const nivel = (f) => 1 + Math.floor(Math.sqrt(((f.xpBat ?? xpBatContado(f)) + (f.dias ?? 0) * XP_DIA + (f.posts ?? 0) * XP_POST + (f.bonusSeq ?? 0) * XP_SEQ
   + (f.curtidas ?? 0) * XP_CURTIDA + (f.bonusCurtidas ?? 0) * XP_BONUS + (f.curtidasIg ?? 0) * XP_CURTIDA_IG) / 200));
+const diaBr = (ms) => new Date(ms - 3 * 36e5).toISOString().slice(0, 10);
+const diaSeguinte = (d) => new Date(Date.parse(d + "T12:00:00Z") + 864e5).toISOString().slice(0, 10);
+// XP de batalha com teto diário (dia de Brasília em que a rodada acabou); devolve o que entrou de fato
+const somarBatalha = (f, xp, quando) => {
+  const d = diaBr(quando); if (f.batHoje?.d !== d) f.batHoje = { d, xp: 0 };
+  const entra = Math.max(0, Math.min(xp, TETO_BAT - f.batHoje.xp));
+  f.batHoje.xp += entra; f.xpBat = (f.xpBat ?? 0) + entra; return entra;
+};
+// transição: quem ainda não tem xpBat fica com o XP de batalha que já tinha (ninguém perde nível)
+let transicao = false;
+for (const f of Object.values(fichas)) if (f.xpBat === undefined) { f.xpBat = xpBatContado(f); transicao = true; }
 
 // Atividade (estado/atividade.json, aba "🕒 Agora" do site): o que aconteceu com cada um e quanto XP ganhou.
 // Só @ e números; o texto dos comentários nunca entra. 1ª vez (sem o arquivo) só marca quem já estava, sem eventos.
@@ -66,9 +80,17 @@ for (const t of trip) {
   const f = ficha(t.nome), vistos = (f.vistos ??= { d: [], p: [] });
   const novosD = (t.dias ?? []).filter((d) => !vistos.d.includes(d)), novosP = (t.posts ?? []).filter((p) => !vistos.p.includes(p));
   f.dias = (f.dias ?? 0) + novosD.length; f.posts = (f.posts ?? 0) + novosP.length;
-  const xp = novosD.length * XP_DIA + novosP.length * XP_POST;
+  // 🔥 sequência: dia seguinte ao último soma 1; pulou um dia, recomeça
+  let bonus = 0;
+  for (const d of [...novosD].sort()) {
+    if (f.seq && d <= f.seq.d) continue;
+    f.seq = f.seq && d === diaSeguinte(f.seq.d) ? { d, n: f.seq.n + 1 } : { d, n: 1 };
+    bonus += Math.min(f.seq.n - 1, SEQ_MAX);
+  }
+  f.bonusSeq = (f.bonusSeq ?? 0) + bonus;
+  const xp = novosD.length * XP_DIA + novosP.length * XP_POST + bonus * XP_SEQ, seq = f.seq?.n > 1 && novosD.length ? { seq: f.seq.n } : {};
   if (t._embarcou) anotar(t._embarcou, t.nome, "entrou", xp, { posts: novosP.length });
-  else if (xp) anotar(agora, t.nome, "comentou", xp, { posts: novosP.length, dia: novosD.length > 0 });
+  else if (xp) anotar(agora, t.nome, "comentou", xp, { posts: novosP.length, dia: novosD.length > 0, ...seq });
   delete t._embarcou;
   vistos.d = [...new Set([...vistos.d, ...novosD])].sort().slice(-20);
   vistos.p = [...new Set([...vistos.p, ...novosP])].slice(-80);
@@ -91,14 +113,13 @@ for (const t of trip) {
 for (const r of agenda.rodadas) {
   if (r.aplicada || r.inicio + r.duracao * 1000 > agora) continue;
   const res = r.resultado;
-  for (const i of r.inscritos) if (i.nome && !bloqueados.has(i.nome.toLowerCase())) ficha(i.nome).batalhas++;
-  for (const [n, e] of Object.entries(res.esmagadas)) if (!bloqueados.has(n.toLowerCase())) ficha(n).esmagou += e;
+  const fim = r.inicio + r.duracao * 1000, ganho = new Map();
+  for (const i of r.inscritos) if (i.nome && !bloqueados.has(i.nome.toLowerCase())) { ficha(i.nome).batalhas++; ganho.set(i.nome, 3); }
+  for (const [n, e] of Object.entries(res.esmagadas)) if (!bloqueados.has(n.toLowerCase())) { ficha(n).esmagou += e; ganho.set(n, (ganho.get(n) ?? 0) + e * 10); }
   for (const n of res.esmagados) if (!bloqueados.has(n.toLowerCase())) ficha(n).esmagado++;
-  if (res.vencedor && !bloqueados.has(res.vencedor.toLowerCase())) {
-    ficha(res.vencedor).vitorias++;
-    const e = res.esmagadas[res.vencedor] ?? 0;
-    anotar(r.inicio + r.duracao * 1000, res.vencedor, "venceu", 60 + e * 10 + 3, { esmagou: e });
-  }
+  if (res.vencedor && !bloqueados.has(res.vencedor.toLowerCase())) { ficha(res.vencedor).vitorias++; ganho.set(res.vencedor, (ganho.get(res.vencedor) ?? 0) + 60); }
+  const entrou = new Map([...ganho].map(([n, xp]) => [n, somarBatalha(ficha(n), xp, fim)]));
+  if (res.vencedor && entrou.has(res.vencedor)) anotar(fim, res.vencedor, "venceu", entrou.get(res.vencedor), { esmagou: res.esmagadas[res.vencedor] ?? 0 });
   historico.push({ t: r.inicio + r.duracao * 1000, vencedor: res.vencedor, esmagadas: res.esmagadas });
   r.aplicada = true;
 }
@@ -132,7 +153,7 @@ while (proxima < agora + 40 * 60e3) {
 }
 for (const n of Object.keys(fichas)) { const f = fichas[n]; if (!f.esmagou && !f.esmagado && !f.vitorias && !f.batalhas && !f.dias && !f.posts && !f.curtidas && !f.curtidasIg && !f.entrou) delete fichas[n]; }
 // subiu de nível neste ciclo
-for (const [nome, f] of Object.entries(fichas)) { const n = nivel(f), a = nivelAntes.get(nome) ?? 1; if (n > a) anotar(agora + 1, nome, "nivel", 0, { nivel: n }); }
+if (!transicao) for (const [nome, f] of Object.entries(fichas)) { const n = nivel(f), a = nivelAntes.get(nome) ?? 1; if (n > a) anotar(agora + 1, nome, "nivel", 0, { nivel: n }); }
 
 // 3) Top 10 das últimas 24 h (vitórias, depois esmagadas)
 const soma = new Map();
