@@ -130,6 +130,15 @@ def legenda(rodada, top):
     return "\n".join(linhas)
 
 
+def esperar_meio_dia():
+    """Se ficou pronto de manhã (entre 9h e 12h, Brasília), segura o envio até 12h00."""
+    br = time.gmtime(time.time() - 3 * 3600)
+    falta = 12 * 3600 - (br.tm_hour * 3600 + br.tm_min * 60 + br.tm_sec)
+    if 0 < falta <= 3 * 3600:
+        print(f"esperando o meio-dia para postar ({falta // 60} min)", flush=True)
+        time.sleep(falta)
+
+
 def main():
     site = Path(sys.argv[1]).resolve()
     ensaio = "--ensaio" in sys.argv
@@ -159,6 +168,7 @@ def main():
     print(texto)
     if ensaio:
         return
+    esperar_meio_dia()
     conta = instagram.escolher(precisa_publicar=True)
     try:
         mid, link = conta.postar_reel(final, texto, tentativas=3)
