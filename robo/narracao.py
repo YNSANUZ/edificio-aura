@@ -16,11 +16,13 @@ def falado(nome):
 
 def roteiro(eventos, campeao, elemento):
     ev = {e["tipo"]: e["t"] for e in eventos}
-    fim, cartao = ev.get("fim", 40), ev.get("cartao", 50)
-    falas = [
-        (0.3, "Bem-vindo à Nave AURA! Aqui, quem comenta no Instagram vira tripulante e ganha um quarto na nave."),
-        (7.5, "No convés rola a batalha de pedra, papel e tesoura. Pedra esmaga tesoura, tesoura corta papel e papel cobre pedra."),
-        (16, "Perdeu? Leva um POF e volta direto pro quarto!"),
+    fim, cartao, b = ev.get("fim", 40), ev.get("cartao", 50), ev.get("inicio", 0)   # b = fim da abertura do Sigma
+    sigma = next((e.get("nome") for e in eventos if e["tipo"] == "sigma"), None)
+    falas = [(0.2, f"{falado(sigma)} virou o Sigma do dia!")] if sigma else []
+    falas += [
+        (b + 0.3, "Bem-vindo à Nave AURA! Aqui, quem comenta no Instagram vira tripulante e ganha um quarto na nave."),
+        (b + 7.5, "No convés rola a batalha de pedra, papel e tesoura. Pedra esmaga tesoura, tesoura corta papel e papel cobre pedra."),
+        (b + 16, "Perdeu? Leva um POF e volta direto pro quarto!"),
     ]
     disse_matamata = "matamata" in ev and ev["matamata"] < fim - 3
     if disse_matamata:

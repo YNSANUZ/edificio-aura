@@ -3,6 +3,7 @@ Usa os segredos que já existem no GitHub: IG_DM_TOKEN (login do Instagram, grap
 IG_TOKEN (login do Facebook, graph.facebook.com). Escolhe sozinho a combinação que funciona."""
 import calendar, json, os, time, urllib.error, urllib.parse, urllib.request
 from pathlib import Path
+CAPA_MS = 2500   # capa do Reel: o quadro aos 2,5 s (abertura com o nome do Sigma do Dia)
 
 VER = "v21.0"
 IG_USER_ID = "17841465361646062"   # @comenteaura (mesmo do motor do prédio)
@@ -91,7 +92,7 @@ class Conta:
         """Outro caminho: o Instagram baixa o vídeo de um endereço público (video_url) em vez de receber o arquivo."""
         for tentativa in range(tentativas):
             try:
-                cid = self.post(f"{self.user}/media", media_type="REELS", video_url=url, caption=legenda, share_to_feed="true")["id"]
+                cid = self.post(f"{self.user}/media", media_type="REELS", video_url=url, caption=legenda, share_to_feed="true", thumb_offset=CAPA_MS)["id"]
                 log(f"  contêiner {cid} (por endereço)")
                 self._esperar_processar(cid)
                 break
@@ -118,7 +119,7 @@ class Conta:
         raise ErroIG("o Instagram demorou demais para processar o vídeo")
 
     def _enviar_reel(self, arquivo, legenda, log):
-        cont = self.post(f"{self.user}/media", media_type="REELS", upload_type="resumable", caption=legenda, share_to_feed="true")
+        cont = self.post(f"{self.user}/media", media_type="REELS", upload_type="resumable", caption=legenda, share_to_feed="true", thumb_offset=CAPA_MS)
         cid = cont["id"]
         uri = cont.get("uri") or f"https://rupload.facebook.com/ig-api-upload/{VER}/{cid}"
         log(f"  contêiner {cid}; enviando {arquivo.stat().st_size // 1024} KB")
