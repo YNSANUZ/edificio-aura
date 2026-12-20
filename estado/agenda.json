@@ -1,493 +1,6 @@
 {
  "rodadas": [
   {
-   "id": "2026-12-20T13:24:26.306Z",
-   "seed": 1247111168,
-   "inicio": 1797773066306,
-   "duracao": 271.65,
-   "inscritos": [
-    {
-     "nome": "@maluabreu20",
-     "el": "tesoura",
-     "f": 600160467,
-     "h": null
-    },
-    {
-     "nome": "@wedermichelfirminode",
-     "el": "tesoura",
-     "f": 600110457,
-     "h": null
-    },
-    {
-     "nome": "@flaviocsflavio",
-     "el": "pedra",
-     "f": 800390792,
-     "h": null
-    },
-    {
-     "nome": "@sophia_gabi05",
-     "el": "tesoura",
-     "f": 700160581,
-     "h": null
-    },
-    {
-     "nome": "@thalles_henrique79",
-     "el": "pedra",
-     "f": 600080374,
-     "h": null
-    },
-    {
-     "nome": "@mirella82011",
-     "el": "papel",
-     "f": 600170504,
-     "h": null
-    },
-    {
-     "nome": "@biancaguedes76",
-     "el": "tesoura",
-     "f": 600100454,
-     "h": null
-    },
-    {
-     "nome": "@nickoleferr",
-     "el": "tesoura",
-     "f": 600130473,
-     "h": null
-    },
-    {
-     "nome": "@2020_tyler",
-     "el": "papel",
-     "f": 600210521,
-     "h": null
-    },
-    {
-     "nome": "@gabriel_55920",
-     "el": "pedra",
-     "f": 500030265,
-     "h": null
-    },
-    {
-     "nome": "@ygor74162",
-     "el": "papel",
-     "f": 600190530,
-     "h": null
-    },
-    {
-     "nome": "@miguel_clementi",
-     "el": "pedra",
-     "f": 600110484,
-     "h": null
-    },
-    {
-     "nome": "@jpsenhorine",
-     "el": "tesoura",
-     "f": 600200579,
-     "h": null
-    },
-    {
-     "nome": "@heitor_silva_59d",
-     "el": "papel",
-     "f": 600090443,
-     "h": null
-    },
-    {
-     "nome": "@valentina1239376",
-     "el": "tesoura",
-     "f": 600130528,
-     "h": null
-    },
-    {
-     "nome": "@vaniasfa",
-     "el": "papel",
-     "f": 400060186,
-     "h": null
-    },
-    {
-     "nome": "@_lorenamoreira__",
-     "el": "tesoura",
-     "f": 600230555,
-     "h": null
-    },
-    {
-     "nome": "@lucimar1827",
-     "el": "papel",
-     "f": 700240569,
-     "h": null
-    },
-    {
-     "nome": "@manufran3",
-     "el": "papel",
-     "f": 600200537,
-     "h": null
-    },
-    {
-     "nome": "@aninhaxzzzz346",
-     "el": "papel",
-     "f": 700470937,
-     "h": null
-    },
-    {
-     "nome": "@yasminbatista915",
-     "el": "tesoura",
-     "f": 600180565,
-     "h": null
-    },
-    {
-     "nome": "@miguel274288",
-     "el": "papel",
-     "f": 700300660,
-     "h": null
-    },
-    {
-     "nome": "@davilimaeberle",
-     "el": "pedra",
-     "f": 600220591,
-     "h": null
-    },
-    {
-     "nome": "@juliocesarcamargoquima",
-     "el": "tesoura",
-     "f": 800490903,
-     "h": null
-    },
-    {
-     "nome": "@brunoleaod",
-     "el": "tesoura",
-     "f": 700260656,
-     "h": null
-    },
-    {
-     "nome": "@marquiano.snak",
-     "el": "papel",
-     "f": 700210587,
-     "h": null
-    },
-    {
-     "nome": "@lumena_salvador_",
-     "el": "tesoura",
-     "f": 600230565,
-     "h": null
-    },
-    {
-     "nome": "@murillobadelotide",
-     "el": "papel",
-     "f": 600220543,
-     "h": null
-    },
-    {
-     "nome": "@oliveirairis53",
-     "el": "tesoura",
-     "f": 700200521,
-     "h": null
-    },
-    {
-     "nome": "@pedrocorreria001",
-     "el": "pedra",
-     "f": 600060348,
-     "h": null
-    }
-   ],
-   "resultado": {
-    "duracao": 271.65000000000003,
-    "elementoVencedor": "pedra",
-    "ultimo": "@flaviocsflavio",
-    "vencedor": "@flaviocsflavio",
-    "esmagadas": {
-     "@maluabreu20": 1,
-     "@wedermichelfirminode": 1,
-     "@flaviocsflavio": 8,
-     "@sophia_gabi05": 1,
-     "@mirella82011": 1,
-     "@biancaguedes76": 1,
-     "@gabriel_55920": 1,
-     "@jpsenhorine": 1,
-     "@valentina1239376": 1,
-     "@_lorenamoreira__": 1,
-     "@lucimar1827": 1,
-     "@manufran3": 1,
-     "@yasminbatista915": 2,
-     "@davilimaeberle": 3,
-     "@brunoleaod": 1,
-     "@lumena_salvador_": 1,
-     "@pedrocorreria001": 3
-    },
-    "esmagados": [
-     "@maluabreu20",
-     "@wedermichelfirminode",
-     "@sophia_gabi05",
-     "@thalles_henrique79",
-     "@mirella82011",
-     "@biancaguedes76",
-     "@nickoleferr",
-     "@2020_tyler",
-     "@gabriel_55920",
-     "@ygor74162",
-     "@miguel_clementi",
-     "@jpsenhorine",
-     "@heitor_silva_59d",
-     "@valentina1239376",
-     "@vaniasfa",
-     "@_lorenamoreira__",
-     "@lucimar1827",
-     "@manufran3",
-     "@aninhaxzzzz346",
-     "@yasminbatista915",
-     "@miguel274288",
-     "@davilimaeberle",
-     "@juliocesarcamargoquima",
-     "@brunoleaod",
-     "@marquiano.snak",
-     "@lumena_salvador_",
-     "@murillobadelotide",
-     "@oliveirairis53",
-     "@pedrocorreria001"
-    ]
-   },
-   "aplicada": true
-  },
-  {
-   "id": "2026-12-20T13:30:10.756Z",
-   "seed": 3839945728,
-   "inicio": 1797773410756,
-   "duracao": 244.65,
-   "inscritos": [
-    {
-     "nome": "@samukinhabirutinha123409",
-     "el": "papel",
-     "f": 600180540,
-     "h": null
-    },
-    {
-     "nome": "@anto_nellavieira67",
-     "el": "pedra",
-     "f": 500040265,
-     "h": null
-    },
-    {
-     "nome": "@glauciene.ramos.733",
-     "el": "pedra",
-     "f": 600130491,
-     "h": null
-    },
-    {
-     "nome": "@gabiruzinnn",
-     "el": "pedra",
-     "f": 400020110,
-     "h": null
-    },
-    {
-     "nome": "@_xxvulgo_.ianyz",
-     "el": "papel",
-     "f": 600180605,
-     "h": null
-    },
-    {
-     "nome": "@veratiaalan1984",
-     "el": "papel",
-     "f": 700290723,
-     "h": null
-    },
-    {
-     "nome": "@nickpeixoto09",
-     "el": "papel",
-     "f": 600130525,
-     "h": null
-    },
-    {
-     "nome": "@nickoleferr",
-     "el": "papel",
-     "f": 600130473,
-     "h": null
-    },
-    {
-     "nome": "@aninhaxzzzz346",
-     "el": "papel",
-     "f": 700470937,
-     "h": null
-    },
-    {
-     "nome": "@biel.jamess",
-     "el": "pedra",
-     "f": 600010328,
-     "h": null
-    },
-    {
-     "nome": "@wedermichelfirminode",
-     "el": "pedra",
-     "f": 600110457,
-     "h": null
-    },
-    {
-     "nome": "@dooenzo7__",
-     "el": "tesoura",
-     "f": 600130492,
-     "h": null
-    },
-    {
-     "nome": "@valentina1239376",
-     "el": "papel",
-     "f": 600130530,
-     "h": null
-    },
-    {
-     "nome": "@maria_nai214",
-     "el": "pedra",
-     "f": 600010325,
-     "h": null
-    },
-    {
-     "nome": "@cf_guilherme157",
-     "el": "tesoura",
-     "f": 600250555,
-     "h": null
-    },
-    {
-     "nome": "@penguin.96401908",
-     "el": "papel",
-     "f": 800490850,
-     "h": null
-    },
-    {
-     "nome": "@war.jhon_2200",
-     "el": "papel",
-     "f": 800330764,
-     "h": null
-    },
-    {
-     "nome": "@alice636761",
-     "el": "papel",
-     "f": 600140535,
-     "h": null
-    },
-    {
-     "nome": "@thalles_henrique79",
-     "el": "pedra",
-     "f": 600080374,
-     "h": null
-    },
-    {
-     "nome": "@nandaperolita",
-     "el": "tesoura",
-     "f": 600210537,
-     "h": null
-    },
-    {
-     "nome": "@2020_tyler",
-     "el": "pedra",
-     "f": 600210521,
-     "h": null
-    },
-    {
-     "nome": "@chrys_tian549",
-     "el": "pedra",
-     "f": 600220492,
-     "h": null
-    },
-    {
-     "nome": "@yasminbatista915",
-     "el": "pedra",
-     "f": 600180566,
-     "h": null
-    },
-    {
-     "nome": "@geovana_12geo",
-     "el": "papel",
-     "f": 600220591,
-     "h": null
-    },
-    {
-     "nome": "@murillobadelotide",
-     "el": "papel",
-     "f": 600220543,
-     "h": null
-    },
-    {
-     "nome": "@sousadiogoaugusto",
-     "el": "pedra",
-     "f": 400080219,
-     "h": null
-    },
-    {
-     "nome": "@anto.niomiguel1719",
-     "el": "tesoura",
-     "f": 600170555,
-     "h": null
-    },
-    {
-     "nome": "@s7898559",
-     "el": "tesoura",
-     "f": 700190560,
-     "h": null
-    },
-    {
-     "nome": "@cintia.goncalves.748618",
-     "el": "papel",
-     "f": 600130507,
-     "h": null
-    },
-    {
-     "nome": "@brunoleaod",
-     "el": "tesoura",
-     "f": 700260656,
-     "h": null
-    }
-   ],
-   "resultado": {
-    "duracao": 244.65,
-    "elementoVencedor": "papel",
-    "ultimo": "@war.jhon_2200",
-    "vencedor": "@war.jhon_2200",
-    "esmagadas": {
-     "@veratiaalan1984": 3,
-     "@nickpeixoto09": 4,
-     "@aninhaxzzzz346": 2,
-     "@wedermichelfirminode": 3,
-     "@penguin.96401908": 1,
-     "@war.jhon_2200": 5,
-     "@nandaperolita": 1,
-     "@2020_tyler": 2,
-     "@chrys_tian549": 1,
-     "@geovana_12geo": 2,
-     "@murillobadelotide": 2,
-     "@anto.niomiguel1719": 1,
-     "@s7898559": 1,
-     "@cintia.goncalves.748618": 1
-    },
-    "esmagados": [
-     "@samukinhabirutinha123409",
-     "@anto_nellavieira67",
-     "@glauciene.ramos.733",
-     "@gabiruzinnn",
-     "@_xxvulgo_.ianyz",
-     "@veratiaalan1984",
-     "@nickpeixoto09",
-     "@nickoleferr",
-     "@aninhaxzzzz346",
-     "@biel.jamess",
-     "@wedermichelfirminode",
-     "@dooenzo7__",
-     "@valentina1239376",
-     "@maria_nai214",
-     "@cf_guilherme157",
-     "@penguin.96401908",
-     "@alice636761",
-     "@thalles_henrique79",
-     "@nandaperolita",
-     "@2020_tyler",
-     "@chrys_tian549",
-     "@yasminbatista915",
-     "@geovana_12geo",
-     "@murillobadelotide",
-     "@sousadiogoaugusto",
-     "@anto.niomiguel1719",
-     "@s7898559",
-     "@cintia.goncalves.748618",
-     "@brunoleaod"
-    ]
-   },
-   "aplicada": true
-  },
-  {
    "id": "2026-12-20T13:35:28.206Z",
    "seed": 1841960960,
    "inicio": 1797773728206,
@@ -4837,7 +4350,8 @@
      "@brunoleaod",
      "@miguezinho332"
     ]
-   }
+   },
+   "aplicada": true
   },
   {
    "id": "2026-12-20T15:30:36.806Z",
@@ -5079,7 +4593,8 @@
      "@war.jhon_2200",
      "@nandaperolita"
     ]
-   }
+   },
+   "aplicada": true
   },
   {
    "id": "2026-12-20T15:35:24.456Z",
@@ -5819,13 +5334,13 @@
     {
      "nome": "@davilimaeberle",
      "el": "papel",
-     "f": 600220599,
+     "f": 700230604,
      "h": null
     },
     {
      "nome": "@oliveirairis53",
      "el": "tesoura",
-     "f": 700200521,
+     "f": 700200524,
      "h": null
     },
     {
@@ -5837,19 +5352,19 @@
     {
      "nome": "@ayllaoliveiracarvalho",
      "el": "pedra",
-     "f": 600010305,
+     "f": 600010308,
      "h": null
     },
     {
      "nome": "@eulunabastos007",
      "el": "pedra",
-     "f": 600180551,
+     "f": 600180554,
      "h": null
     },
     {
      "nome": "@_felip7nho",
      "el": "tesoura",
-     "f": 600160571,
+     "f": 600170575,
      "h": null
     },
     {
@@ -5861,7 +5376,7 @@
     {
      "nome": "@brunoleaod",
      "el": "pedra",
-     "f": 700260666,
+     "f": 700260667,
      "h": null
     },
     {
@@ -5903,7 +5418,7 @@
     {
      "nome": "@raquel011274.srr",
      "el": "pedra",
-     "f": 700250676,
+     "f": 700250680,
      "h": null
     },
     {
@@ -5939,7 +5454,7 @@
     {
      "nome": "@roberta.nascimento.c",
      "el": "pedra",
-     "f": 600120524,
+     "f": 600120525,
      "h": null
     },
     {
@@ -5969,7 +5484,7 @@
     {
      "nome": "@cf_guilherme157",
      "el": "papel",
-     "f": 600250557,
+     "f": 600250558,
      "h": null
     },
     {
@@ -5981,7 +5496,7 @@
     {
      "nome": "@mirella82011",
      "el": "papel",
-     "f": 600170514,
+     "f": 600170516,
      "h": null
     },
     {
@@ -6058,13 +5573,13 @@
     {
      "nome": "@mirella82011",
      "el": "pedra",
-     "f": 600170514,
+     "f": 600170516,
      "h": null
     },
     {
      "nome": "@dezinho8841",
      "el": "pedra",
-     "f": 600230565,
+     "f": 600230567,
      "h": null
     },
     {
@@ -6112,13 +5627,13 @@
     {
      "nome": "@ayllaoliveiracarvalho",
      "el": "pedra",
-     "f": 600010305,
+     "f": 600010308,
      "h": null
     },
     {
      "nome": "@maria_nai214",
      "el": "pedra",
-     "f": 600010326,
+     "f": 600010328,
      "h": null
     },
     {
@@ -6136,7 +5651,7 @@
     {
      "nome": "@brunoleaod",
      "el": "tesoura",
-     "f": 700260666,
+     "f": 700260667,
      "h": null
     },
     {
@@ -6154,7 +5669,7 @@
     {
      "nome": "@miguel274288",
      "el": "tesoura",
-     "f": 700300660,
+     "f": 700300662,
      "h": null
     },
     {
@@ -6172,7 +5687,7 @@
     {
      "nome": "@saiunodf",
      "el": "tesoura",
-     "f": 700280723,
+     "f": 700280727,
      "h": null
     },
     {
@@ -6184,7 +5699,7 @@
     {
      "nome": "@oliveirairis53",
      "el": "papel",
-     "f": 700200521,
+     "f": 700200524,
      "h": null
     },
     {
@@ -6202,13 +5717,13 @@
     {
      "nome": "@davilimaeberle",
      "el": "pedra",
-     "f": 600220599,
+     "f": 700230604,
      "h": null
     },
     {
      "nome": "@eulunabastos007",
      "el": "papel",
-     "f": 600180551,
+     "f": 600180554,
      "h": null
     },
     {
@@ -6220,7 +5735,7 @@
     {
      "nome": "@saymonsouzarios",
      "el": "papel",
-     "f": 600210523,
+     "f": 600210525,
      "h": null
     },
     {
@@ -6293,7 +5808,7 @@
     {
      "nome": "@leaovitorgabriel",
      "el": "pedra",
-     "f": 700320669,
+     "f": 700320670,
      "h": null
     },
     {
@@ -6305,7 +5820,7 @@
     {
      "nome": "@dezinho8841",
      "el": "pedra",
-     "f": 600230565,
+     "f": 600230567,
      "h": null
     },
     {
@@ -6323,7 +5838,7 @@
     {
      "nome": "@saymonsouzarios",
      "el": "pedra",
-     "f": 600210523,
+     "f": 600210525,
      "h": null
     },
     {
@@ -6335,7 +5850,7 @@
     {
      "nome": "@mirella82011",
      "el": "pedra",
-     "f": 600170514,
+     "f": 600170516,
      "h": null
     },
     {
@@ -6371,13 +5886,13 @@
     {
      "nome": "@eulunabastos007",
      "el": "pedra",
-     "f": 600180551,
+     "f": 600180554,
      "h": null
     },
     {
      "nome": "@adulcilene710",
      "el": "tesoura",
-     "f": 600210592,
+     "f": 600210596,
      "h": null
     },
     {
@@ -6575,7 +6090,7 @@
     {
      "nome": "@roberta.nascimento.c",
      "el": "papel",
-     "f": 600120524,
+     "f": 600120525,
      "h": null
     },
     {
@@ -6587,7 +6102,7 @@
     {
      "nome": "@_xxvulgo_.ianyz",
      "el": "tesoura",
-     "f": 600190616,
+     "f": 600190617,
      "h": null
     },
     {
@@ -6599,7 +6114,7 @@
     {
      "nome": "@dezinho8841",
      "el": "tesoura",
-     "f": 600230565,
+     "f": 600230567,
      "h": null
     },
     {
@@ -6665,7 +6180,7 @@
     {
      "nome": "@eulunabastos007",
      "el": "pedra",
-     "f": 600180551,
+     "f": 600180554,
      "h": null
     },
     {
@@ -6677,7 +6192,7 @@
     {
      "nome": "@miguezinho332",
      "el": "papel",
-     "f": 600150523,
+     "f": 600150524,
      "h": null
     },
     {
@@ -6767,7 +6282,489 @@
      "@nathy_costazz_f_"
     ]
    }
+  },
+  {
+   "id": "2026-12-20T16:09:57.806Z",
+   "seed": 4234357760,
+   "inicio": 1797782997806,
+   "duracao": 204.1,
+   "inscritos": [
+    {
+     "nome": "@saymonsouzarios",
+     "el": "tesoura",
+     "f": 600210525,
+     "h": null
+    },
+    {
+     "nome": "@adecastrodeoliveira",
+     "el": "pedra",
+     "f": 600220602,
+     "h": null
+    },
+    {
+     "nome": "@manufran3",
+     "el": "tesoura",
+     "f": 600200542,
+     "h": null
+    },
+    {
+     "nome": "@enz_oismael",
+     "el": "pedra",
+     "f": 600020330,
+     "h": null
+    },
+    {
+     "nome": "@504mendoza1",
+     "el": "pedra",
+     "f": 600090426,
+     "h": null
+    },
+    {
+     "nome": "@universo_manuoficial",
+     "el": "tesoura",
+     "f": 600080418,
+     "h": null
+    },
+    {
+     "nome": "@miguezinho332",
+     "el": "tesoura",
+     "f": 600150524,
+     "h": null
+    },
+    {
+     "nome": "@diully92",
+     "el": "papel",
+     "f": 600170503,
+     "h": null
+    },
+    {
+     "nome": "@_xxvulgo_.ianyz",
+     "el": "papel",
+     "f": 600190617,
+     "h": null
+    },
+    {
+     "nome": "@enzooliveirasz",
+     "el": "tesoura",
+     "f": 600200501,
+     "h": null
+    },
+    {
+     "nome": "@s_miguelvieirade",
+     "el": "tesoura",
+     "f": 700260560,
+     "h": null
+    },
+    {
+     "nome": "@mhrcoz.wz02",
+     "el": "papel",
+     "f": 700560945,
+     "h": "rindo"
+    },
+    {
+     "nome": "@aninhaxzzzz346",
+     "el": "papel",
+     "f": 700470943,
+     "h": null
+    },
+    {
+     "nome": "@juann_rlx",
+     "el": "pedra",
+     "f": 600050333,
+     "h": null
+    },
+    {
+     "nome": "@ngm.especial1628",
+     "el": "pedra",
+     "f": 400010176,
+     "h": null
+    },
+    {
+     "nome": "@dooenzo7__",
+     "el": "pedra",
+     "f": 600130496,
+     "h": null
+    },
+    {
+     "nome": "@enzog_abriel1828",
+     "el": "pedra",
+     "f": 600200548,
+     "h": null
+    },
+    {
+     "nome": "@penguin.96401908",
+     "el": "papel",
+     "f": 800510874,
+     "h": null
+    },
+    {
+     "nome": "@gabriel_55920",
+     "el": "pedra",
+     "f": 500030267,
+     "h": null
+    },
+    {
+     "nome": "@_felip7nho",
+     "el": "tesoura",
+     "f": 600170575,
+     "h": null
+    },
+    {
+     "nome": "@arthur.henrique.b",
+     "el": "pedra",
+     "f": 600010365,
+     "h": null
+    },
+    {
+     "nome": "@heloisafernandalepesflores",
+     "el": "pedra",
+     "f": 600030314,
+     "h": null
+    },
+    {
+     "nome": "@henrisouzaabrahamramos",
+     "el": "pedra",
+     "f": 600260533,
+     "h": null
+    },
+    {
+     "nome": "@s7898559",
+     "el": "papel",
+     "f": 700190562,
+     "h": null
+    },
+    {
+     "nome": "@oliveirairis53",
+     "el": "tesoura",
+     "f": 700200524,
+     "h": null
+    },
+    {
+     "nome": "@kellanyiohannacastro",
+     "el": "tesoura",
+     "f": 700290641,
+     "h": null
+    },
+    {
+     "nome": "@joaozin.5k",
+     "el": "pedra",
+     "f": 600030334,
+     "h": null
+    },
+    {
+     "nome": "@miguelkuij2",
+     "el": "papel",
+     "f": 600240627,
+     "h": null
+    },
+    {
+     "nome": "@daviluiz478",
+     "el": "papel",
+     "f": 600170523,
+     "h": null
+    },
+    {
+     "nome": "@dezinho8841",
+     "el": "pedra",
+     "f": 600230567,
+     "h": null
+    }
+   ],
+   "resultado": {
+    "duracao": 204.10000000000002,
+    "elementoVencedor": "papel",
+    "ultimo": "@penguin.96401908",
+    "vencedor": "@aninhaxzzzz346",
+    "esmagadas": {
+     "@universo_manuoficial": 1,
+     "@miguezinho332": 1,
+     "@diully92": 1,
+     "@s_miguelvieirade": 1,
+     "@aninhaxzzzz346": 6,
+     "@ngm.especial1628": 1,
+     "@penguin.96401908": 1,
+     "@arthur.henrique.b": 4,
+     "@heloisafernandalepesflores": 1,
+     "@henrisouzaabrahamramos": 1,
+     "@s7898559": 5,
+     "@miguelkuij2": 1,
+     "@daviluiz478": 3,
+     "@dezinho8841": 2
+    },
+    "esmagados": [
+     "@saymonsouzarios",
+     "@adecastrodeoliveira",
+     "@manufran3",
+     "@enz_oismael",
+     "@504mendoza1",
+     "@universo_manuoficial",
+     "@miguezinho332",
+     "@diully92",
+     "@_xxvulgo_.ianyz",
+     "@enzooliveirasz",
+     "@s_miguelvieirade",
+     "@mhrcoz.wz02",
+     "@aninhaxzzzz346",
+     "@juann_rlx",
+     "@ngm.especial1628",
+     "@dooenzo7__",
+     "@enzog_abriel1828",
+     "@gabriel_55920",
+     "@_felip7nho",
+     "@arthur.henrique.b",
+     "@heloisafernandalepesflores",
+     "@henrisouzaabrahamramos",
+     "@s7898559",
+     "@oliveirairis53",
+     "@kellanyiohannacastro",
+     "@joaozin.5k",
+     "@miguelkuij2",
+     "@daviluiz478",
+     "@dezinho8841"
+    ]
+   }
+  },
+  {
+   "id": "2026-12-20T16:14:34.706Z",
+   "seed": 778688512,
+   "inicio": 1797783274706,
+   "duracao": 232.6,
+   "inscritos": [
+    {
+     "nome": "@samhenriquelems",
+     "el": "pedra",
+     "f": 600030342,
+     "h": null
+    },
+    {
+     "nome": "@manufran3",
+     "el": "papel",
+     "f": 600200542,
+     "h": null
+    },
+    {
+     "nome": "@kawandavid5129",
+     "el": "tesoura",
+     "f": 600150547,
+     "h": null
+    },
+    {
+     "nome": "@jmq6742",
+     "el": "pedra",
+     "f": 600040403,
+     "h": null
+    },
+    {
+     "nome": "@sophia_gabi05",
+     "el": "tesoura",
+     "f": 700160588,
+     "h": null
+    },
+    {
+     "nome": "@saymonsouzarios",
+     "el": "papel",
+     "f": 600210525,
+     "h": null
+    },
+    {
+     "nome": "@joao.vitinho26",
+     "el": "tesoura",
+     "f": 700140575,
+     "h": null
+    },
+    {
+     "nome": "@biancaguedes76",
+     "el": "papel",
+     "f": 600110464,
+     "h": null
+    },
+    {
+     "nome": "@cf_guilherme157",
+     "el": "papel",
+     "f": 600250558,
+     "h": null
+    },
+    {
+     "nome": "@anto.niomiguel1719",
+     "el": "papel",
+     "f": 600170566,
+     "h": null
+    },
+    {
+     "nome": "@silvapaz30",
+     "el": "papel",
+     "f": 600120542,
+     "h": null
+    },
+    {
+     "nome": "@aninhaxzzzz346",
+     "el": "papel",
+     "f": 700470943,
+     "h": null
+    },
+    {
+     "nome": "@nonhoca1",
+     "el": "pedra",
+     "f": 700160583,
+     "h": null
+    },
+    {
+     "nome": "@reliquia_da_00",
+     "el": "tesoura",
+     "f": 600190523,
+     "h": null
+    },
+    {
+     "nome": "@2020_tyler",
+     "el": "papel",
+     "f": 600210526,
+     "h": null
+    },
+    {
+     "nome": "@rafa.113406",
+     "el": "pedra",
+     "f": 600010357,
+     "h": null
+    },
+    {
+     "nome": "@kellanyiohannacastro",
+     "el": "papel",
+     "f": 700290641,
+     "h": null
+    },
+    {
+     "nome": "@sousadiogoaugusto",
+     "el": "tesoura",
+     "f": 400080220,
+     "h": null
+    },
+    {
+     "nome": "@lucimar1827",
+     "el": "papel",
+     "f": 700240581,
+     "h": null
+    },
+    {
+     "nome": "@breno16720",
+     "el": "papel",
+     "f": 600140451,
+     "h": null
+    },
+    {
+     "nome": "@nickpeixoto09",
+     "el": "pedra",
+     "f": 600130531,
+     "h": null
+    },
+    {
+     "nome": "@heloisafernandalepesflores",
+     "el": "pedra",
+     "f": 600030314,
+     "h": null
+    },
+    {
+     "nome": "@lorena.pavin",
+     "el": "pedra",
+     "f": 600180512,
+     "h": null
+    },
+    {
+     "nome": "@aurora277854",
+     "el": "papel",
+     "f": 700380815,
+     "h": null
+    },
+    {
+     "nome": "@raquel011274.srr",
+     "el": "tesoura",
+     "f": 700250680,
+     "h": null
+    },
+    {
+     "nome": "@enzooliveirasz",
+     "el": "tesoura",
+     "f": 600200501,
+     "h": null
+    },
+    {
+     "nome": "@saiunodf",
+     "el": "pedra",
+     "f": 700280727,
+     "h": null
+    },
+    {
+     "nome": "@marcos.00.junio",
+     "el": "papel",
+     "f": 600210575,
+     "h": null
+    },
+    {
+     "nome": "@dailly_da.mamahh",
+     "el": "pedra",
+     "f": 600110396,
+     "h": null
+    },
+    {
+     "nome": "@dezinho8841",
+     "el": "pedra",
+     "f": 600230567,
+     "h": null
+    }
+   ],
+   "resultado": {
+    "duracao": 232.60000000000002,
+    "elementoVencedor": "tesoura",
+    "ultimo": "@raquel011274.srr",
+    "vencedor": "@raquel011274.srr",
+    "esmagadas": {
+     "@manufran3": 1,
+     "@jmq6742": 2,
+     "@saymonsouzarios": 2,
+     "@silvapaz30": 1,
+     "@aninhaxzzzz346": 3,
+     "@reliquia_da_00": 3,
+     "@2020_tyler": 1,
+     "@rafa.113406": 1,
+     "@sousadiogoaugusto": 4,
+     "@lorena.pavin": 1,
+     "@raquel011274.srr": 5,
+     "@enzooliveirasz": 2,
+     "@saiunodf": 1,
+     "@marcos.00.junio": 2
+    },
+    "esmagados": [
+     "@samhenriquelems",
+     "@manufran3",
+     "@kawandavid5129",
+     "@jmq6742",
+     "@sophia_gabi05",
+     "@saymonsouzarios",
+     "@joao.vitinho26",
+     "@biancaguedes76",
+     "@cf_guilherme157",
+     "@anto.niomiguel1719",
+     "@silvapaz30",
+     "@aninhaxzzzz346",
+     "@nonhoca1",
+     "@reliquia_da_00",
+     "@2020_tyler",
+     "@rafa.113406",
+     "@kellanyiohannacastro",
+     "@sousadiogoaugusto",
+     "@lucimar1827",
+     "@breno16720",
+     "@nickpeixoto09",
+     "@heloisafernandalepesflores",
+     "@lorena.pavin",
+     "@aurora277854",
+     "@enzooliveirasz",
+     "@saiunodf",
+     "@marcos.00.junio",
+     "@dailly_da.mamahh",
+     "@dezinho8841"
+    ]
+   }
   }
  ],
- "atualizado": "2026-12-20T15:28:00.383Z"
+ "atualizado": "2026-12-20T15:38:00.567Z"
 }
