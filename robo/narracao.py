@@ -33,7 +33,7 @@ def roteiro(eventos, campeao, elemento):
     elif not disse_matamata:
         falas.append((fim + .3, "No mata-mata, ganha quem tiver mais AURA!"))
     if campeao:
-        falas.append((cartao + .2, f"E o campeão do dia é {falado(campeao)}! Quer participar? Comente AURA e venha fazer parte dessa nave."))
+        falas.append((cartao + .2, f"{'E o novo Sigma do dia é' if sigma else 'E o campeão do dia é'} {falado(campeao)}! Quer participar? Comente AURA e venha fazer parte dessa nave."))
     else:
         falas.append((cartao + .2, "Quer participar? Comente AURA e venha fazer parte dessa nave."))
     return falas

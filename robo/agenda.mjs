@@ -114,13 +114,15 @@ for (const r of agenda.rodadas) {
   if (r.aplicada || r.inicio + r.duracao * 1000 > agora) continue;
   const res = r.resultado;
   const fim = r.inicio + r.duracao * 1000, ganho = new Map();
-  for (const i of r.inscritos) if (i.nome && !bloqueados.has(i.nome.toLowerCase())) { ficha(i.nome).batalhas++; ganho.set(i.nome, 3); }
-  for (const [n, e] of Object.entries(res.esmagadas)) if (!bloqueados.has(n.toLowerCase())) { ficha(n).esmagou += e; ganho.set(n, (ganho.get(n) ?? 0) + e * 10); }
+  // ⚔️ Batalha do Sigma (1 por dia, desde 21/12/2026) vale mais: participar +30, cada esmagada +20, vencer +200
+  const xpP = r.sigma ? 30 : 3, xpE = r.sigma ? 20 : 10, xpV = r.sigma ? 200 : 60;
+  for (const i of r.inscritos) if (i.nome && !bloqueados.has(i.nome.toLowerCase())) { ficha(i.nome).batalhas++; ganho.set(i.nome, xpP); }
+  for (const [n, e] of Object.entries(res.esmagadas)) if (!bloqueados.has(n.toLowerCase())) { ficha(n).esmagou += e; ganho.set(n, (ganho.get(n) ?? 0) + e * xpE); }
   for (const n of res.esmagados) if (!bloqueados.has(n.toLowerCase())) ficha(n).esmagado++;
-  if (res.vencedor && !bloqueados.has(res.vencedor.toLowerCase())) { ficha(res.vencedor).vitorias++; ganho.set(res.vencedor, (ganho.get(res.vencedor) ?? 0) + 60); }
+  if (res.vencedor && !bloqueados.has(res.vencedor.toLowerCase())) { ficha(res.vencedor).vitorias++; ganho.set(res.vencedor, (ganho.get(res.vencedor) ?? 0) + xpV); }
   const entrou = new Map([...ganho].map(([n, xp]) => [n, somarBatalha(ficha(n), xp, fim)]));
   if (res.vencedor && entrou.has(res.vencedor)) anotar(fim, res.vencedor, "venceu", entrou.get(res.vencedor), { esmagou: res.esmagadas[res.vencedor] ?? 0 });
-  historico.push({ t: r.inicio + r.duracao * 1000, vencedor: res.vencedor, esmagadas: res.esmagadas });
+  historico.push({ t: r.inicio + r.duracao * 1000, vencedor: res.vencedor, esmagadas: res.esmagadas, ...(r.sigma ? { sigma: true, ultimo: res.ultimo } : {}) });
   r.aplicada = true;
 }
 for (const b of bloqueados) delete fichas[b];
@@ -128,28 +130,28 @@ historico = historico.filter((h) => h.t > agora - 7 * 864e5).map((h) => ({ ...h,
   esmagadas: Object.fromEntries(Object.entries(h.esmagadas).filter(([n]) => !bloqueados.has(n.toLowerCase()))) }));
 
 // 2) planeja as próximas rodadas (até 40 min à frente)
-agenda.rodadas = agenda.rodadas.filter((r) => r.inicio + (r.duracao + RESUMO + ESPERA) * 1000 > agora - 2 * 36e5);
+agenda.rodadas = agenda.rodadas.filter((r) => r.inicio + (r.duracao + RESUMO + ESPERA) * 1000 > agora - (r.sigma ? 26 : 2) * 36e5);   // a do Sigma fica 1 dia (Reel)
 // rodadas que começam daqui a mais de 12 min são refeitas (assim entra quem comentou agora);
 // as mais próximas ficam como estão, porque o site pode já ter baixado a agenda
 agenda.rodadas = agenda.rodadas.filter((r) => r.inicio <= agora + 12 * 60e3);
 const tripulantes = trip.filter((t) => !bloqueados.has(t.nome.toLowerCase()));
-const reais = tripulantes.filter((t) => !t.inicial), iniciais = tripulantes.filter((t) => t.inicial);
-let ultima = agenda.rodadas[agenda.rodadas.length - 1];
-let proxima = ultima ? ultima.inicio + (ultima.duracao + RESUMO + ESPERA) * 1000 : agora + 60e3;
-if (proxima < agora + 30e3) proxima = agora + 90e3;   // o robô ficou parado: recomeça daqui a pouco
+const reais = tripulantes.filter((t) => !t.inicial);
+const MAX_SIGMA = 220;   // teto de bonecos no convés (celular)
+// ⚔️ desde 21/12/2026: UMA batalha por dia, às 20h (Brasília), com TODA a tripulação (no resto do dia o teto tem a corrida).
+// Mesma conta do site (src/batalha.ts rodadaSigma e src/cena.ts inicioSigma): até 20 min depois das 20h ainda é a de hoje.
+const vinteHoras = (ms) => { const d = new Date(ms - 3 * 36e5); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 23); };
+let iniSigma = vinteHoras(agora); if (agora >= iniSigma + 20 * 60e3) iniSigma += 864e5;
 const embaralhar = (lista, r) => { const a = [...lista]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-while (proxima < agora + 40 * 60e3) {
-  const seed = (Math.floor(proxima / 1000) * 2654435761) >>> 0, r = rng(seed ^ 0x9e3779b9);
-  // até 30 por rodada: quem comentou vem primeiro; os seguidores iniciais completam; depois figurantes
-  const escolhidos = [...embaralhar(reais, r), ...embaralhar(iniciais, r)].slice(0, 30);
-  const inscritos = escolhidos.map((t) => {
+if (!agenda.rodadas.some((r) => r.inicio === iniSigma)) {
+  const seed = ((Math.floor(iniSigma / 1000) * 2654435761) ^ 0x51637a) >>> 0, r = rng(seed);
+  const todos = embaralhar([...tripulantes].sort((a, b) => (a.nome < b.nome ? -1 : 1)), r).slice(0, MAX_SIGMA);
+  const inscritos = todos.map((t) => {
     const f = ficha(t.nome);
     return { nome: t.nome, el: t.el ?? ELEMENTOS[Math.floor(r() * 3)], f: nivel(f) * 1e8 + f.vitorias * 1e4 + f.esmagou, h: t.humor ?? null };
   });
-  while (inscritos.length < 30) inscritos.push({ nome: null, el: ELEMENTOS[Math.floor(r() * 3)], f: 0, h: null });
-  const res = resultado(seed, inscritos, proxima);
-  agenda.rodadas.push({ id: iso(proxima), seed, inicio: proxima, duracao: Math.round(res.duracao * 100) / 100, inscritos, resultado: res });
-  proxima += (res.duracao + RESUMO + ESPERA) * 1000;
+  const res = resultado(seed, inscritos, iniSigma);
+  agenda.rodadas.push({ id: iso(iniSigma), seed, inicio: iniSigma, duracao: Math.round(res.duracao * 100) / 100, inscritos, resultado: res, sigma: true });
+  agenda.rodadas.sort((a, b) => a.inicio - b.inicio);
 }
 for (const n of Object.keys(fichas)) { const f = fichas[n]; if (!f.esmagou && !f.esmagado && !f.vitorias && !f.batalhas && !f.dias && !f.posts && !f.curtidas && !f.curtidasIg && !f.entrou) delete fichas[n]; }
 // subiu de nível neste ciclo

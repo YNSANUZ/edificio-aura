@@ -33,6 +33,10 @@ def escolher_rodada():
     passadas = [r for r in agenda if r["inicio"] + r["duracao"] * 1000 < agora - 60e3]
     if not passadas:
         return None, top
+    # ⚔️ desde 21/12/2026: o Reel é da Batalha do Sigma de hoje (20h); sem ela, a regra antiga
+    if any(r.get("sigma") for r in agenda):   # só a de hoje (até 6 h depois); ainda não acabou = espera
+        sigma = [r for r in passadas if r.get("sigma") and r["inicio"] > agora - 6 * 3600e3]
+        return (max(sigma, key=lambda r: r["inicio"]) if sigma else None), top
     campeao = top[0]["nome"] if top and top[0]["vitorias"] else None
     def nota(r):
         res = r["resultado"]
@@ -112,11 +116,27 @@ async def gravar(url):
 
 
 def campeao_de(rodada, top):
+    if rodada.get("sigma"):   # quem venceu a Batalha do Sigma (o que mais esmagou; se ninguém, o último de pé)
+        return rodada["resultado"].get("vencedor") or rodada["resultado"].get("ultimo")
     return top[0]["nome"] if top and top[0]["vitorias"] else rodada["resultado"].get("vencedor")
 
 
 def legenda(rodada, top):
     campeao = campeao_de(rodada, top)
+    if rodada.get("sigma"):
+        res, n = rodada["resultado"], sum(1 for i in rodada["inscritos"] if i.get("nome"))
+        linhas = [f"👑 Como {campeao} virou o Sigma do dia" if campeao else "⚔️ A Batalha do Sigma de hoje",
+                  "", f"⚔️ {n} tripulantes no convés da NAVE AURA, no pedra, papel e tesoura. Quem vence vira o Sigma do dia: o boneco gigante ao lado da nave até a próxima batalha."]
+        if campeao and res.get("esmagadas", {}).get(campeao):
+            linhas.append(f"💥 {campeao} esmagou {res['esmagadas'][campeao]}.")
+        mais = sorted(res.get("esmagadas", {}).items(), key=lambda x: -x[1])[:5]
+        if len(mais) > 1:
+            linhas += ["", "🔥 Quem mais esmagou:"] + [f"{['🥇', '🥈', '🥉', '4º', '5º'][i]} {nm} · {e}" for i, (nm, e) in enumerate(mais)]
+        linhas += ["", "🚀 Quer participar? Comente AURA e venha fazer parte dessa nave! Cada jogador tem seu quarto na nave 🪟",
+                   "Escreva pedra, papel ou tesoura no comentário para escolher o seu time.",
+                   "⚔️ Batalha do Sigma todo dia às 20h · 🏁 corrida ao vivo o dia inteiro: nexo.yt", "",
+                   "#NaveAura #comenteaura #pedrapapeltesoura"]
+        return "\n".join(linhas)
     linhas = [f"👑 {campeao} é o campeão do dia na NAVE AURA!" if campeao else "⚔️ Mais uma batalha na NAVE AURA!"]
     if top:
         linhas += ["", "🏆 TOP 5 da batalha ao vivo:"]
@@ -165,11 +185,12 @@ def main():
     site = Path(sys.argv[1]).resolve()
     ensaio = "--ensaio" in sys.argv
     feitos = ler("reels.json", [])
-    if not ensaio and any(r["dia"] == hoje for r in feitos):
-        print("o Reel de hoje já foi postado"); return
     rodada, top = escolher_rodada()
     if not rodada:
         print("nenhuma rodada terminada para gravar"); return
+    # 1 por dia; desde 21/12/2026 o que conta é o da Batalha do Sigma (o do meio-dia de 21/12 não bloqueia o da noite)
+    if not ensaio and any(r["dia"] == hoje and (r.get("sigma") or not rodada.get("sigma")) for r in feitos):
+        print("o Reel de hoje já foi postado"); return
     # o site lê os dados do robô desta pasta
     shutil.rmtree(site / "estado", ignore_errors=True); shutil.copytree(ESTADO, site / "estado")
     s = servidor(site)
@@ -190,7 +211,8 @@ def main():
     print(texto)
     if ensaio:
         return
-    esperar_meio_dia()
+    if not rodada.get("sigma"):
+        esperar_meio_dia()
     conta = instagram.escolher(precisa_publicar=True)
     try:
         mid, link = conta.postar_reel(final, texto, tentativas=3)
@@ -212,7 +234,7 @@ def main():
                 mid, link = conta.postar_reel_url(url, texto)
             finally:
                 apagar_endereco()
-    feitos.append({"dia": hoje, "rodada": rodada["id"], "media": mid, "link": link})
+    feitos.append({"dia": hoje, "rodada": rodada["id"], "media": mid, "link": link, **({"sigma": True} if rodada.get("sigma") else {})})
     (ESTADO / "reels.json").write_text(json.dumps(feitos[-60:], ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     print("postado:", link)
 
