@@ -92,8 +92,8 @@ for (const t of trip) {
   if (t._embarcou) anotar(t._embarcou, t.nome, "entrou", xp, { posts: novosP.length });
   else if (xp) anotar(agora, t.nome, "comentou", xp, { posts: novosP.length, dia: novosD.length > 0, ...seq });
   delete t._embarcou;
-  vistos.d = [...new Set([...vistos.d, ...novosD])].sort().slice(-20);
-  vistos.p = [...new Set([...vistos.p, ...novosP])].slice(-80);
+  vistos.d = [...new Set([...vistos.d, ...novosD])].sort().slice(-400);   // a tripulação guarda tudo desde 26/11: nada pode ser esquecido e contado de novo
+  vistos.p = [...new Set([...vistos.p, ...novosP])].slice(-3000);
 }
 
 // 0b) curtidas dos comentários no Instagram: soma só o que cresceu em cada comentário (o comentário some da lista depois de 2 semanas, o XP fica)
@@ -106,7 +106,7 @@ for (const t of trip) {
   }
   if (t._ig) anotar(agora, t.nome, "curtidasIg", t._ig * XP_CURTIDA_IG, { n: t._ig });
   delete t._ig;
-  const ids = Object.keys(vistos); if (ids.length > 300) for (const id of ids.slice(0, ids.length - 300)) delete vistos[id];
+  const ids = Object.keys(vistos); if (ids.length > 5000) for (const id of ids.slice(0, ids.length - 5000)) delete vistos[id];
 }
 
 // 1) rodadas que já terminaram entram nas fichas e no histórico (só depois de passarem no site, para não estragar a surpresa)

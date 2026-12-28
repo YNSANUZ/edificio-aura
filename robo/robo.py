@@ -15,7 +15,9 @@ sys.path.insert(0, str(AQUI))
 import instagram  # noqa: E402
 
 DONO = "comenteaura"
-DIAS = 14   # comentários dos posts das últimas 2 semanas
+DIAS = 14   # posts das últimas 2 semanas: lidos a cada ciclo (10 min)
+INICIO = 1795651200   # 26/11/2026: começo da nave; quem comentou de lá para cá continua a bordo
+ANTIGOS_HORAS = 6   # de quanto em quanto tempo os posts mais velhos são relidos
 CURTIDAS_IG_MAX = 50   # curtidas de um comentário que valem XP (teto contra curtida comprada)
 
 
@@ -98,6 +100,73 @@ def ler_bloqueados():
     return {"@" + l.strip().lstrip("@").lower() for l in arq.read_text(encoding="utf-8").splitlines() if l.strip() and not l.startswith("#")}
 
 
+def ler_posts(conta, posts):
+    """Comentários dos posts -> {@: resumo}. O texto fica só na memória; o resumo não tem texto nenhum."""
+    reais, descartados = {}, 0
+    for post in posts:
+        if not post.get("comments_count"):
+            continue
+        for c in conta.comentarios(post["id"]):
+            u = (c.get("username") or "").lower()
+            if not u or u == DONO:
+                continue
+            nome, ts, txt = "@" + u, c.get("timestamp", ""), c.get("text") or ""
+            if spam(txt):   # não conta para nada (nem embarca, nem XP, nem time/boneco)
+                descartados += 1
+                continue
+            t = reais.setdefault(nome, {"nome": nome, "el": None, "humor": None, "desde": ts, "el_ts": "", "ultimo": "", "boneco_ts": "", "dias": set(), "_coment": [], "ig": {}})
+            if ts: t["dias"].add(dia_brasilia(ts))   # XP: cada dia com comentário e cada post diferente comentado
+            t["_coment"].append((ts, str(post["id"]), txt))
+            # XP: curtidas que o comentário recebeu no Instagram (até CURTIDAS_IG_MAX por comentário)
+            if c.get("id"): t["ig"][str(c["id"])] = min(int(c.get("like_count") or 0), CURTIDAS_IG_MAX)
+            if boneco(txt) and ts >= t["boneco_ts"]:   # o número mais novo escolhe o personagem
+                t["boneco"], t["boneco_ts"] = boneco(txt), ts
+            t["desde"] = min(t["desde"], ts) if t["desde"] else ts
+            if elemento(txt) and ts >= t["el_ts"]:   # o comentário mais novo com elemento manda
+                t["el"], t["el_ts"] = elemento(txt), ts
+            if ts >= t["ultimo"]:
+                t["ultimo"], t["humor"] = ts, clima(txt)
+    for t in reais.values():
+        t["dias"] = sorted(d for d in t["dias"] if d)
+        t["posts"] = sorted(posts_que_valem(t.pop("_coment")))
+        t["ig"] = {k: v for k, v in t["ig"].items() if v > 0}
+    print(f"comentários descartados (spam/ofensa/contato): {descartados}")
+    return reais
+
+
+def juntar(a, b):
+    """Dois resumos da mesma pessoa (posts antigos + recentes) -> um só; o mais novo manda."""
+    novo, velho = (a, b) if a["ultimo"] >= b["ultimo"] else (b, a)
+    r = {**velho, **novo}
+    for campo, ts in (("el", "el_ts"), ("boneco", "boneco_ts")):
+        m = a if a[ts] >= b[ts] else b
+        r[ts] = m[ts]
+        if m.get(campo): r[campo] = m[campo]
+    r["desde"] = min((x for x in (a["desde"], b["desde"]) if x), default="")
+    r["dias"], r["posts"] = sorted({*a["dias"], *b["dias"]}), sorted({*a["posts"], *b["posts"]})
+    r["ig"] = {k: max(a["ig"].get(k, 0), b["ig"].get(k, 0)) for k in {**a["ig"], **b["ig"]}}
+    return r
+
+
+def ler_antigos(conta):
+    """Posts mais velhos que a janela recente: a vaga na nave não vence mais (28/12/2026). Relidos a cada
+    ANTIGOS_HORAS, então quem apagar o comentário também sai. Se o Instagram falhar, vale a última leitura."""
+    arq = ESTADO / "antigos.json"
+    guardado = json.loads(arq.read_text(encoding="utf-8")) if arq.exists() else {"lido": 0, "pessoas": {}}
+    if time.time() - guardado["lido"] < ANTIGOS_HORAS * 3600:
+        return guardado["pessoas"]
+    try:
+        corte = time.time() - (DIAS - 1) * 86400   # 1 dia de sobra com a janela recente: ninguém some na passagem
+        posts = [p for p in conta.posts_recentes(dias=(time.time() - INICIO) / 86400) if p["_ts"] < corte]
+        pessoas = ler_posts(conta, posts)
+    except Exception as e:  # noqa: BLE001
+        print(f"posts antigos falharam ({e}); uso a última leitura")
+        return guardado["pessoas"]
+    arq.write_text(json.dumps({"lido": int(time.time()), "posts": len(posts), "pessoas": pessoas}, ensure_ascii=False, indent=0) + "\n", encoding="utf-8")
+    print(f"posts antigos relidos: {len(posts)} posts, {len(pessoas)} pessoas")
+    return pessoas
+
+
 def montar_tripulacao(usar_instagram=True):
     ESTADO.mkdir(exist_ok=True)
     arq = ESTADO / "tripulacao.json"
@@ -106,48 +175,17 @@ def montar_tripulacao(usar_instagram=True):
     reais = {}
     if usar_instagram:
         conta = instagram.escolher()
-        descartados = 0
-        for post in conta.posts_recentes(dias=DIAS):
-            if not post.get("comments_count"):
-                continue
-            for c in conta.comentarios(post["id"]):
-                u = (c.get("username") or "").lower()
-                if not u or u == DONO:
-                    continue
-                nome, ts, txt = "@" + u, c.get("timestamp", ""), c.get("text") or ""
-                if spam(txt):   # não conta para nada (nem embarca, nem XP, nem time/boneco)
-                    descartados += 1
-                    continue
-                t = reais.setdefault(nome, {"nome": nome, "el": None, "humor": None, "desde": ts, "_ultimo": "", "_boneco_ts": "", "_dias": set(), "_coment": [], "_ig": {}})
-                if ts: t["_dias"].add(dia_brasilia(ts))   # XP: cada dia com comentário e cada post diferente comentado
-                t["_coment"].append((ts, str(post["id"]), txt))
-                t["_post_ts"] = max(t.get("_post_ts", 0), post.get("_ts", 0))   # a vaga vale até o post mais novo comentado sair da janela
-                # XP: curtidas que o comentário recebeu no Instagram (até CURTIDAS_IG_MAX por comentário)
-                if c.get("id"): t["_ig"][str(c["id"])] = min(int(c.get("like_count") or 0), CURTIDAS_IG_MAX)
-                if boneco(txt) and ts >= t["_boneco_ts"]:   # o número mais novo escolhe o personagem
-                    t["boneco"], t["_boneco_ts"] = boneco(txt), ts
-                t["desde"] = min(t["desde"], ts) if t["desde"] else ts
-                if ts >= t["_ultimo"]:   # o comentário mais novo manda (elemento e clima)
-                    t["_ultimo"] = ts
-                    t["humor"] = clima(txt)
-                    if elemento(txt): t["el"] = elemento(txt)
-                elif not t["el"] and elemento(txt):
-                    t["el"] = elemento(txt)
-        print(f"comentários descartados (spam/ofensa/contato): {descartados}")
+        reais = ler_posts(conta, conta.posts_recentes(dias=DIAS))
+        for nome, t in ler_antigos(conta).items():
+            reais[nome] = juntar(reais[nome], t) if nome in reais else dict(t)
     else:   # teste sem Instagram: mantém quem já estava
         for t in antigo["tripulantes"]:
             if not t.get("inicial"): reais[t["nome"]] = t
     iniciais = json.loads((ESTADO / "membros_iniciais.json").read_text(encoding="utf-8"))
     lista = sorted((t for n, t in reais.items() if n not in bloq), key=lambda t: t.get("desde", ""))
     for t in lista:
-        t.pop("_ultimo", None); t.pop("_boneco_ts", None)
-        if "_dias" in t: t["dias"] = sorted(d for d in t.pop("_dias") if d)
-        if "_coment" in t: t["posts"] = sorted(posts_que_valem(t.pop("_coment")))
-        if t.get("_post_ts"): t["vence"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(t.pop("_post_ts") + DIAS * 86400))
-        t.pop("_post_ts", None)
-        if "_ig" in t:
-            ig = {k: v for k, v in t.pop("_ig").items() if v > 0}
-            if ig: t["ig"] = ig
+        for k in ("ultimo", "el_ts", "boneco_ts"): t.pop(k, None)
+        if not t.get("ig"): t.pop("ig", None)
     lista += [{"nome": n, "el": None, "humor": None, "inicial": True} for n in iniciais if n not in reais and n not in bloq]
     arq.write_text(json.dumps({"atualizado": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "tripulantes": lista},
                               ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
