@@ -184,6 +184,8 @@ def esperar_meio_dia():
 
 def main():
     site = Path(sys.argv[1]).resolve()
+    if (site / "gravacao" / "index.html").exists():   # desde 29/12/2026 a página principal é outra; o Reel grava a página antiga, guardada aqui
+        site = site / "gravacao"
     ensaio = "--ensaio" in sys.argv
     feitos = ler("reels.json", [])
     rodada, top = escolher_rodada()
