@@ -41,12 +41,12 @@
   <li><b>Toda a tripulação corre.</b> Quem está no site pode entrar também: escreva um apelido em <b>🏁 Jogue agora</b> (sem @, 2 a 14 letras). Você corre enquanto a página estiver aberta; quem entra no meio vai para a próxima corrida.</li>
   <li>Tripulante cadastrado deixa um <b>rastro</b> da cor dele; o 1º do Top 10 tem rastro <b>🌈 arco-íris</b>. Quer rastro? Comente AURA.</li>
   <li><b>💣 Bomba:</b> quem pega uma e encosta em alguém explode quem estiver bem perto.</li>
-  <li>Por enquanto cada aparelho roda a sua corrida e ela não dá XP. A batalha das 20h é a mesma para todo mundo.</li>
+  <li>Por enquanto cada aparelho roda a sua corrida e ela não dá XP. A Batalha do Sigma é a mesma para todo mundo.</li>
 </ul>
 
-<h2 id="batalha">⚔️ A Batalha do Sigma (todo dia às 20h)</h2>
+<h2 id="batalha">⚔️ A Batalha do Sigma (todo dia <span data-hora>às 20h</span>)</h2>
 <ul>
-  <li>Uma vez por dia, às <b>20h</b> (horário de Brasília), <b>toda a tripulação</b> desce para o convés, o teto da nave, ao mesmo tempo. Uma contagem grande aparece sobre a nave antes de começar.</li>
+  <li>Uma vez por dia, <b><span data-hora>às 20h</span></b> (horário de Brasília), <b>toda a tripulação</b> desce para o convés, o teto da nave, ao mesmo tempo. Uma contagem grande aparece sobre a nave antes de começar.</li>
   <li>Nos primeiros <b>11 segundos</b> ninguém esmaga ninguém. Depois, quando dois se encostam: <b>pedra esmaga tesoura, tesoura corta papel, papel cobre pedra</b>. O vencedor pula em cima (POF!) e quem perde volta para o quarto.</li>
   <li><b>Mata-mata:</b> quando sobra só um elemento, todos lutam entre si. Entre dois do mesmo time ganha quem tem mais <b>AURA</b>: nível primeiro, depois vitórias e esmagadas, com um pouquinho de sorte.</li>
   <li>A batalha acaba quando sobra um só. <b>A vitória é de quem mais esmagou</b>, não de quem sobrou por último.</li>
@@ -58,7 +58,7 @@
 <ul>
   <li>O <b>Top 10</b> soma as últimas <b>24 horas</b>: mais vitórias primeiro; empate, mais esmagadas.</li>
   <li>O 1º lugar usa a <b>👑 coroa</b> e ganha um troféu no quarto até alguém tirar dele.</li>
-  <li><b>👑 Sigma do Dia:</b> quem vence a Batalha do Sigma das 20h: o boneco dele aparece <b>gigante</b> ao lado da nave, com coroa, capa e raios, até a próxima batalha. O selo no canto mostra o nome e quanto falta para a próxima batalha; tocar nele abre o quarto do Sigma.</li>
+  <li><b>👑 Sigma do Dia:</b> quem vence a Batalha do Sigma: o boneco dele aparece <b>gigante</b> ao lado da nave, com coroa, capa e raios, até a próxima batalha. O selo no canto mostra o nome e quanto falta para a próxima batalha; tocar nele abre o quarto do Sigma.</li>
   <li>Toque num boneco ou numa janela para ver a ficha: nível, vitórias, esmagadas e a hora da sua próxima batalha.</li>
 </ul>
 
@@ -120,4 +120,9 @@
 </ul>
 <div class="caixa"><p>Sem compras e sem prêmios: é só diversão. O POF é de brincadeira, ninguém se machuca. 😄</p></div>
 <p><a class="botao" href="https://www.instagram.com/comenteaura/" target="_blank" rel="noopener">Comente e embarque</a> &nbsp; <a href="/">Assistir à batalha ao vivo</a></p>
-</main></body></html>
+</main>
+<script>/*horario*/var H={"antes":20,"depois":12,"troca":"2027-01-01"};/*fim*/
+(function(){var a=new Date(Date.now()-108e5),d=a.toISOString().slice(0,10),h=H.troca&&d>=H.troca?H.depois:H.antes;
+if(a.getUTCHours()*60+a.getUTCMinutes()>=h*60+20){d=new Date(+a+864e5).toISOString().slice(0,10);h=H.troca&&d>=H.troca?H.depois:H.antes}
+document.querySelectorAll("[data-hora]").forEach(function(e){e.textContent=h===12?"ao meio-dia":"às "+h+"h"})})();</script>
+</body></html>
