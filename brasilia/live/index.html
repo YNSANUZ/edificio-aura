@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta name="robots" content="noindex"><meta charset="utf-8"><title>Ache o Assassino</title>
+<meta name="claude:search" content="Protótipo de jogo para live. Pombos com nome e número ciscam numa praça em 3D, um deles é o assassino disfarçado, e o público digita o número do suspeito. O público desta página é simulado e as rodadas se repetem sozinhas.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,"><link rel="stylesheet" href="estilo.css"></head>
+<body>
+<div id="quadro">
+  <canvas id="tela"></canvas>
+  <div id="escuro"></div>
+  <canvas id="fios"></canvas>
+  <div id="placas"></div>
+  <header><h1>Ache o <b>assassino</b></h1><div id="tempo"></div><p id="ordem"></p></header>
+  <section id="votos"><h2>Mais votados</h2><ol></ol></section>
+  <section id="milho"><span>Curtidas para chover milho</span><div class="barra"><i></i></div><b></b></section>
+  <section id="fila"></section>
+  <div id="aviso"></div>
+  <div id="presente"></div>
+  <div id="fim"></div>
+  <div id="parou"><b>Leitura dos comentários parada</b>O jogo está em pausa e já volta. Os votos já contados continuam valendo.</div>
+  <div id="selo">PÚBLICO SIMULADO · TESTE</div>
+</div>
+<div id="ajuda"><b>Teclas</b> (some da tela com H)<br>P público simulado · V vertical/horizontal · M som · F tela cheia<br>L +10 curtidas · G presente de teste · N pula a fase · clique num nome para escondê-lo<br><span id="fonte"></span><form id="some"><input placeholder="Nome para esconder" autocomplete="off"><button>Esconder</button></form></div>
+<script src="vendor/three.js"></script><script src="cenario.js"></script><script src="nomes.js"></script><script src="jogo.js"></script>
+<script src="fontes.js"></script><script src="palco.js"></script><script src="som.js"></script><script src="tela.js"></script>
+</body></html>
