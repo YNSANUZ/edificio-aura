@@ -10,4 +10,4 @@
 <h2>No Roblox</h2><p>Os moradores também assistem à partida no jogo Pombo Infiltrado, do lado de fora da grade. Lá aparece só o número, por exemplo “Morador 57”, nunca o @.</p>
 <h2>Para sair</h2><p>Apague o seu comentário ou siga os passos em <a href="./apagar.html">Sair e apagar dados</a>.</p>
 <div class="caixa"><p>Sem compras e sem prêmios neste site. As esmagadas são de brincadeira e ninguém se machuca.</p></div></main>
-<script>fetch("./dados/moradores.json").then(r=>r.json()).then(d=>{const h=d.horaBatalha;if(h)document.querySelectorAll(".hora").forEach(e=>e.textContent=h===12?"ao meio-dia":"às "+h+"h")}).catch(()=>0)</script></body></html>
+<script>fetch("https://raw.githubusercontent.com/YNSANUZ/edificio-aura/nave/estado/dados/moradores.json").then(r=>r.ok?r.json():Promise.reject()).catch(()=>fetch("./dados/moradores.json").then(r=>r.json())).then(d=>{const h=d.horaBatalha;if(h)document.querySelectorAll(".hora").forEach(e=>e.textContent=h===12?"ao meio-dia":"às "+h+"h")}).catch(()=>0)</script></body></html>

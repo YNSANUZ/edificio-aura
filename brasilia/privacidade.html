@@ -7,4 +7,4 @@
 <h2>Onde fica</h2><p>O site e os dados do jogo ficam no GitHub, em arquivos públicos. Não guardamos e-mail nem telefone.</p>
 <h2>Como sair</h2><p>Veja <a href="./apagar.html">Sair e apagar dados</a>.</p>
 <h2>English</h2><p><small>This is a game by the Instagram account @comenteaura. We use your public username and the text and date of comments on its posts. The website, videos and live streams may show your username. On Roblox only a number is shown. To leave, delete your comment or send "SAIR DO JOGO" by direct message. We remove you within 7 days.</small></p></main>
-<script>fetch("./dados/moradores.json").then(r=>r.json()).then(d=>{const h=d.horaBatalha;if(h)document.querySelectorAll(".hora").forEach(e=>e.textContent=h===12?"ao meio-dia":"às "+h+"h")}).catch(()=>0)</script></body></html>
+<script>fetch("https://raw.githubusercontent.com/YNSANUZ/edificio-aura/nave/estado/dados/moradores.json").then(r=>r.ok?r.json():Promise.reject()).catch(()=>fetch("./dados/moradores.json").then(r=>r.json())).then(d=>{const h=d.horaBatalha;if(h)document.querySelectorAll(".hora").forEach(e=>e.textContent=h===12?"ao meio-dia":"às "+h+"h")}).catch(()=>0)</script></body></html>
