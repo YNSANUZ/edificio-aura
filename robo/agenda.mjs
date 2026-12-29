@@ -3,7 +3,9 @@
 // então todo mundo vê a MESMA batalha. Uso: node robo/agenda.mjs <pasta-estado>
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
-import { resultado, rng, ELEMENTOS, RESUMO, ESPERA } from "../src/sim.ts";
+import { resultado, RESUMO, ESPERA } from "../src/sim.ts";
+import { montarRodada } from "../src/rodada.ts";
+import { proximaBatalha, diaDe } from "../src/horario.ts";
 
 const PASTA = process.argv[2] || "estado";
 const ler = (n, padrao) => { const p = join(PASTA, n); try { return existsSync(p) ? JSON.parse(readFileSync(p, "utf8")) : padrao; } catch { return padrao; } };
@@ -17,6 +19,8 @@ const fichas = ler("fichas.json", {});
 let historico = ler("historico.json", []);
 const bloqueados = new Set(existsSync(join(PASTA, "bloqueados.txt"))
   ? readFileSync(join(PASTA, "bloqueados.txt"), "utf8").split(/\r?\n/).map((s) => s.trim().toLowerCase().replace(/^@?/, "@")).filter((s) => s.length > 1) : []);
+for (const n of JSON.parse(process.env.SAIRAM || "[]")) bloqueados.add(n.toLowerCase());   // pediu para sair num comentário (robo.py)
+const saiu = (n) => !!n && bloqueados.has(String(n).toLowerCase());
 
 const ficha = (nome) => (fichas[nome] ??= { esmagou: 0, esmagado: 0, vitorias: 0, batalhas: 0, xpBat: 0 });
 // XP: batalhas + usar o Instagram (cada dia com comentário +300, cada post diferente comentado +100). Igual em src/batalha.ts
@@ -50,6 +54,7 @@ const campeaoAntes = ler("top10.json", { lista: [] }).lista[0];
 
 // 0a) curtidas e visitas dos quartos (API na Hostinger); se falhar, fica o que já estava na ficha
 try {
+  if (process.env.SEM_API) throw new Error("teste");   // teste local não chama a API de verdade
   const r = await fetch("https://saiunodf.com/naveaura/?todos=1", { signal: AbortSignal.timeout(10000), headers: { "User-Agent": "NaveAura-robo" } });
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
   const todos = await r.json(), nomes = new Set(trip.map((t) => t.nome.toLowerCase()));
@@ -125,8 +130,14 @@ for (const r of agenda.rodadas) {
   historico.push({ t: r.inicio + r.duracao * 1000, vencedor: res.vencedor, esmagadas: res.esmagadas, ...(r.sigma ? { sigma: true, ultimo: res.ultimo } : {}) });
   r.aplicada = true;
 }
-for (const b of bloqueados) delete fichas[b];
-historico = historico.filter((h) => h.t > agora - 7 * 864e5).map((h) => ({ ...h, vencedor: bloqueados.has(String(h.vencedor).toLowerCase()) ? null : h.vencedor,
+for (const n of Object.keys(fichas)) if (saiu(n)) delete fichas[n];
+// quem saiu some também das rodadas que já passaram (a luta continua igual, só que sem o nome)
+for (const r of agenda.rodadas) if (r.aplicada && r.inscritos.some((i) => saiu(i.nome))) {
+  for (const i of r.inscritos) if (saiu(i.nome)) i.nome = null;
+  const x = r.resultado; for (const k of ["vencedor", "ultimo"]) if (saiu(x[k])) x[k] = null;
+  x.esmagadas = Object.fromEntries(Object.entries(x.esmagadas).filter(([n]) => !saiu(n))); x.esmagados = x.esmagados.filter((n) => !saiu(n));
+}
+historico = historico.filter((h) => h.t > agora - 7 * 864e5).map((h) => ({ ...h, vencedor: saiu(h.vencedor) ? null : h.vencedor, ...(saiu(h.ultimo) ? { ultimo: null } : {}),
   esmagadas: Object.fromEntries(Object.entries(h.esmagadas).filter(([n]) => !bloqueados.has(n.toLowerCase()))) }));
 
 // 2) planeja as próximas rodadas (até 40 min à frente)
@@ -136,19 +147,13 @@ agenda.rodadas = agenda.rodadas.filter((r) => r.inicio + (r.duracao + RESUMO + E
 agenda.rodadas = agenda.rodadas.filter((r) => r.inicio <= agora + 12 * 60e3);
 const tripulantes = trip.filter((t) => !bloqueados.has(t.nome.toLowerCase()));
 const reais = tripulantes.filter((t) => !t.inicial);
-const MAX_SIGMA = 220;   // teto de bonecos no convés (celular)
-// ⚔️ desde 21/12/2026: UMA batalha por dia, às 20h (Brasília), com TODA a tripulação (no resto do dia o teto tem a corrida).
-// Mesma conta do site (src/batalha.ts rodadaSigma e src/cena.ts inicioSigma): até 20 min depois das 20h ainda é a de hoje.
-const vinteHoras = (ms) => { const d = new Date(ms - 3 * 36e5); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 23); };
-let iniSigma = vinteHoras(agora); if (agora >= iniSigma + 20 * 60e3) iniSigma += 864e5;
-const embaralhar = (lista, r) => { const a = [...lista]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+// ⚔️ UMA batalha por dia, no horário de src/horario.json (Brasília), com TODA a tripulação. O site usa as mesmas funções.
+let iniSigma = proximaBatalha(agora);
+// já houve (ou está marcada) batalha nesse dia em outro horário? Então a próxima é a do dia seguinte: ninguém luta duas vezes
+const outraNoDia = (ini) => [...agenda.rodadas.filter((r) => r.sigma).map((r) => r.inicio), ...historico.filter((h) => h.sigma).map((h) => h.t)].some((t) => diaDe(t) === diaDe(ini) && Math.abs(t - ini) > 30 * 60e3);
+while (outraNoDia(iniSigma)) iniSigma = proximaBatalha(agora, iniSigma);
 if (!agenda.rodadas.some((r) => r.inicio === iniSigma)) {
-  const seed = ((Math.floor(iniSigma / 1000) * 2654435761) ^ 0x51637a) >>> 0, r = rng(seed);
-  const todos = embaralhar([...tripulantes].sort((a, b) => (a.nome < b.nome ? -1 : 1)), r).slice(0, MAX_SIGMA);
-  const inscritos = todos.map((t) => {
-    const f = ficha(t.nome);
-    return { nome: t.nome, el: t.el ?? ELEMENTOS[Math.floor(r() * 3)], f: nivel(f) * 1e8 + f.vitorias * 1e4 + f.esmagou, h: t.humor ?? null };
-  });
+  const { seed, inscritos } = montarRodada(iniSigma, tripulantes, (nome) => { const f = ficha(nome); return nivel(f) * 1e8 + f.vitorias * 1e4 + f.esmagou; });
   const res = resultado(seed, inscritos, iniSigma);
   agenda.rodadas.push({ id: iso(iniSigma), seed, inicio: iniSigma, duracao: Math.round(res.duracao * 100) / 100, inscritos, resultado: res, sigma: true });
   agenda.rodadas.sort((a, b) => a.inicio - b.inicio);

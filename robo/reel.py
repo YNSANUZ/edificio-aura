@@ -14,6 +14,7 @@ QUADROS = SAIDA / "_quadros"
 sys.path.insert(0, str(AQUI))
 import instagram  # noqa: E402
 import narracao  # noqa: E402
+import horario  # noqa: E402
 
 CHROME = os.environ.get("CHROME") or next((c for c in (r"C:\Program Files\Google\Chrome\Application\chrome.exe",
           shutil.which("google-chrome") or "", shutil.which("chromium") or "") if c and Path(c).exists()), "chrome")
@@ -33,9 +34,9 @@ def escolher_rodada():
     passadas = [r for r in agenda if r["inicio"] + r["duracao"] * 1000 < agora - 60e3]
     if not passadas:
         return None, top
-    # ⚔️ desde 21/12/2026: o Reel é da Batalha do Sigma de hoje (20h); sem ela, a regra antiga
-    if any(r.get("sigma") for r in agenda):   # só a de hoje (até 6 h depois); ainda não acabou = espera
-        sigma = [r for r in passadas if r.get("sigma") and r["inicio"] > agora - 6 * 3600e3]
+    # ⚔️ desde 21/12/2026: o Reel é da Batalha do Sigma de hoje (hora em src/horario.json); sem ela, a regra antiga
+    if any(r.get("sigma") for r in agenda):   # só a de hoje (dia de Brasília: a tentativa da noite ainda acha a do meio-dia); ainda não acabou = espera
+        sigma = [r for r in passadas if r.get("sigma") and horario.dia(r["inicio"] / 1000) == hoje]
         return (max(sigma, key=lambda r: r["inicio"]) if sigma else None), top
     campeao = top[0]["nome"] if top and top[0]["vitorias"] else None
     def nota(r):
@@ -134,7 +135,7 @@ def legenda(rodada, top):
             linhas += ["", "🔥 Quem mais esmagou:"] + [f"{['🥇', '🥈', '🥉', '4º', '5º'][i]} {nm} · {e}" for i, (nm, e) in enumerate(mais)]
         linhas += ["", "🚀 Quer participar? Comente AURA e venha fazer parte dessa nave! Cada jogador tem seu quarto na nave 🪟",
                    "Escreva pedra, papel ou tesoura no comentário para escolher o seu time.",
-                   "⚔️ Batalha do Sigma todo dia às 20h · 🏁 corrida ao vivo o dia inteiro: nexo.yt", "",
+                   f"⚔️ Batalha do Sigma todo dia {horario.texto_hora()} · 🏁 corrida ao vivo o dia inteiro: nexo.yt", "",
                    "#NaveAura #comenteaura #pedrapapeltesoura"]
         return "\n".join(linhas)
     linhas = [f"👑 {campeao} é o campeão do dia na NAVE AURA!" if campeao else "⚔️ Mais uma batalha na NAVE AURA!"]

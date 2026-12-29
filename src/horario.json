@@ -1,0 +1,10 @@
+{
+  "leia": "Unica configuracao do horario da batalha. troca = primeiro dia (AAAA-MM-DD, Brasilia) no horario novo; null = continua no antigo. Mude so com: node ferramentas/marcar-troca.mjs AAAA-MM-DD",
+  "antes": 20,
+  "depois": 12,
+  "troca": "2027-01-01",
+  "reel": {
+    "20": ["20:30", "21:45", "23:15"],
+    "12": ["12:30", "15:45", "19:45", "21:45"]
+  }
+}

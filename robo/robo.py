@@ -5,7 +5,7 @@ Do comentário só guardamos o @, o elemento (pedra/papel/tesoura, se escreveu),
 O texto do comentário NUNCA vai para o site. Depois chama a agenda (node robo/agenda.mjs).
 Uso: python3 robo/robo.py [--sem-instagram]"""
 import datetime
-import json, re, subprocess, sys, time
+import hashlib, json, os, re, subprocess, sys, time, unicodedata
 from pathlib import Path
 
 AQUI = Path(__file__).resolve().parent
@@ -55,6 +55,31 @@ def spam(t):
     return bool(_OFENSA.search(t))
 
 
+# ---------- pedido de saída ----------
+# Frases da Nave (continuam valendo) e de Brasília. O comentário tem que ser SÓ o pedido (com @menção, emoji, "por favor"):
+# "não quero sair do jogo" ou "ele vai sair do jogo do Flamengo" não tiram ninguém.
+_SAIR = re.compile(r"(?:(?:oi|ola|eu|por favor|pfv|pf|pode|podem|quero|queria) )*"
+                   r"(?:(?:sair|me tira|me tire|me tirar|me remove|me remova)|(?:tira|tire|tirar|remove|remova|remover|apaga|apague|apagar) (?:a )?minha casa) "
+                   r"(?:da nave(?: aura)?|de brasilia|do jogo)(?: (?:por favor|pfv|pf|obrigad[oa]|obg|ja|agora))*")
+
+
+def pediu_sair(t):
+    t = unicodedata.normalize("NFD", _MENCAO.sub(" ", t.lower()))
+    t = re.sub(r"[^a-z0-9]+", " ", "".join(c for c in t if not unicodedata.combining(c))).strip()
+    return bool(_SAIR.fullmatch(t))
+
+
+def marca(nome):
+    """Só para o robô se lembrar, entre uma leitura e outra dos posts antigos, de um pedido de saída, sem escrever o nome."""
+    return hashlib.sha256(nome.encode()).hexdigest()[:16]
+
+
+def ja_saiu(nome, ts, saidas):
+    """True se o pedido de saída é mais novo que este comentário."""
+    s = saidas.get(marca(nome))
+    return bool(s) and ts <= s
+
+
 def texto_base(t):
     """Texto sem emoji, pontuação e espaços repetidos (para achar copiar-e-colar)."""
     return re.sub(r"\s+", " ", re.sub(r"[^\w\s]", "", t.lower())).strip()
@@ -100,9 +125,10 @@ def ler_bloqueados():
     return {"@" + l.strip().lstrip("@").lower() for l in arq.read_text(encoding="utf-8").splitlines() if l.strip() and not l.startswith("#")}
 
 
-def ler_posts(conta, posts):
-    """Comentários dos posts -> {@: resumo}. O texto fica só na memória; o resumo não tem texto nenhum."""
-    reais, descartados = {}, 0
+def ler_posts(conta, posts, saidas=None):
+    """Comentários dos posts -> {@: resumo}. O texto fica só na memória; o resumo não tem texto nenhum.
+    `saidas` {marca: hora do pedido de saída}: o que a pessoa comentou até ali não conta mais (e é atualizado aqui)."""
+    reais, descartados, saidas, coments = {}, 0, {} if saidas is None else saidas, []
     for post in posts:
         if not post.get("comments_count"):
             continue
@@ -110,7 +136,12 @@ def ler_posts(conta, posts):
             u = (c.get("username") or "").lower()
             if not u or u == DONO:
                 continue
-            nome, ts, txt = "@" + u, c.get("timestamp", ""), c.get("text") or ""
+            coments.append((post, c, "@" + u, c.get("timestamp", ""), c.get("text") or ""))
+            if pediu_sair(coments[-1][4]):
+                m = marca("@" + u); saidas[m] = max(saidas.get(m, ""), coments[-1][3]); SAIRAM.add("@" + u)
+    for post, c, nome, ts, txt in coments:
+            if ja_saiu(nome, ts, saidas):   # pediu para sair: só volta com um comentário mais novo que o pedido
+                continue
             if spam(txt):   # não conta para nada (nem embarca, nem XP, nem time/boneco)
                 descartados += 1
                 continue
@@ -134,6 +165,9 @@ def ler_posts(conta, posts):
     return reais
 
 
+SAIRAM = set()   # @ de quem pediu para sair, só na memória deste ciclo (vai para a agenda.mjs apagar as fichas)
+
+
 def juntar(a, b):
     """Dois resumos da mesma pessoa (posts antigos + recentes) -> um só; o mais novo manda."""
     novo, velho = (a, b) if a["ultimo"] >= b["ultimo"] else (b, a)
@@ -148,21 +182,28 @@ def juntar(a, b):
     return r
 
 
-def ler_antigos(conta):
+def ler_antigos(conta, saidas):
     """Posts mais velhos que a janela recente: a vaga na nave não vence mais (28/12/2026). Relidos a cada
     ANTIGOS_HORAS, então quem apagar o comentário também sai. Se o Instagram falhar, vale a última leitura."""
     arq = ESTADO / "antigos.json"
     guardado = json.loads(arq.read_text(encoding="utf-8")) if arq.exists() else {"lido": 0, "pessoas": {}}
+    def limpas(d):   # tira quem pediu para sair e não comentou depois; devolve se mudou algo
+        n = len(d); [d.pop(k) for k in [k for k, t in d.items() if ja_saiu(k, t.get("ultimo", ""), saidas)]]; return len(d) != n
     if time.time() - guardado["lido"] < ANTIGOS_HORAS * 3600:
+        if limpas(guardado["pessoas"]):
+            arq.write_text(json.dumps(guardado, ensure_ascii=False, indent=0) + "\n", encoding="utf-8")
         return guardado["pessoas"]
     try:
         corte = time.time() - (DIAS - 1) * 86400   # 1 dia de sobra com a janela recente: ninguém some na passagem
         posts = [p for p in conta.posts_recentes(dias=(time.time() - INICIO) / 86400) if p["_ts"] < corte]
-        pessoas = ler_posts(conta, posts)
+        dos_antigos = dict(saidas)
+        pessoas = ler_posts(conta, posts, dos_antigos)
+        saidas.update(dos_antigos)
     except Exception as e:  # noqa: BLE001
         print(f"posts antigos falharam ({e}); uso a última leitura")
+        limpas(guardado["pessoas"])
         return guardado["pessoas"]
-    arq.write_text(json.dumps({"lido": int(time.time()), "posts": len(posts), "pessoas": pessoas}, ensure_ascii=False, indent=0) + "\n", encoding="utf-8")
+    arq.write_text(json.dumps({"lido": int(time.time()), "posts": len(posts), "saidas": saidas, "pessoas": pessoas}, ensure_ascii=False, indent=0) + "\n", encoding="utf-8")
     print(f"posts antigos relidos: {len(posts)} posts, {len(pessoas)} pessoas")
     return pessoas
 
@@ -172,11 +213,15 @@ def montar_tripulacao(usar_instagram=True):
     arq = ESTADO / "tripulacao.json"
     antigo = json.loads(arq.read_text(encoding="utf-8")) if arq.exists() else {"tripulantes": []}
     bloq = ler_bloqueados()
-    reais = {}
+    reais, saidas = {}, {}
     if usar_instagram:
         conta = instagram.escolher()
-        reais = ler_posts(conta, conta.posts_recentes(dias=DIAS))
-        for nome, t in ler_antigos(conta).items():
+        arq_antigos = ESTADO / "antigos.json"   # pedidos de saída feitos em posts antigos (sem nome)
+        saidas = dict(json.loads(arq_antigos.read_text(encoding="utf-8")).get("saidas", {})) if arq_antigos.exists() else {}
+        reais = ler_posts(conta, conta.posts_recentes(dias=DIAS), saidas)
+        antigos = ler_antigos(conta, saidas)
+        reais = {n: t for n, t in reais.items() if not ja_saiu(n, t["ultimo"], saidas)}
+        for nome, t in antigos.items():
             reais[nome] = juntar(reais[nome], t) if nome in reais else dict(t)
     else:   # teste sem Instagram: mantém quem já estava
         for t in antigo["tripulantes"]:
@@ -186,7 +231,8 @@ def montar_tripulacao(usar_instagram=True):
     for t in lista:
         for k in ("ultimo", "el_ts", "boneco_ts"): t.pop(k, None)
         if not t.get("ig"): t.pop("ig", None)
-    lista += [{"nome": n, "el": None, "humor": None, "inicial": True} for n in iniciais if n not in reais and n not in bloq]
+    lista += [{"nome": n, "el": None, "humor": None, "inicial": True} for n in iniciais if n not in reais and n not in bloq and marca(n.lower()) not in saidas]
+    SAIRAM.difference_update(t["nome"] for t in lista)   # saiu e já voltou
     arq.write_text(json.dumps({"atualizado": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "tripulantes": lista},
                               ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     print(f"tripulação: {len(lista)} ({len(lista) - sum(1 for t in lista if t.get('inicial'))} comentaram)")
@@ -219,4 +265,7 @@ if __name__ == "__main__":
         print(f"Instagram falhou ({e}); sigo com a tripulação que já tinha")
     if "--sem-instagram" not in sys.argv:
         anotar_saude(erro)
-    subprocess.run(["node", str(AQUI / "agenda.mjs"), str(ESTADO)], check=True)
+    subprocess.run(["node", str(AQUI / "agenda.mjs"), str(ESTADO)], check=True, env={**os.environ, "SAIRAM": json.dumps(sorted(SAIRAM))})
+    # lista pública de moradores (site, live e Roblox): estado/dados/moradores.json e jogo.json
+    if subprocess.run([sys.executable, str(AQUI / "lista.py"), str(ESTADO), str(ESTADO / "dados")]).returncode:
+        print("lista de moradores falhou; fica a anterior")
