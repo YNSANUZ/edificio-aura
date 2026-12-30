@@ -130,9 +130,9 @@ def legenda(rodada, top):
                   "", f"⚔️ {n} tripulantes no convés da NAVE AURA, no pedra, papel e tesoura. Quem vence vira o Sigma do dia: o boneco gigante ao lado da nave até a próxima batalha."]
         if campeao and res.get("esmagadas", {}).get(campeao):
             linhas.append(f"💥 {campeao} esmagou {res['esmagadas'][campeao]}.")
-        mais = sorted(res.get("esmagadas", {}).items(), key=lambda x: -x[1])[:5]
+        mais = sorted(res.get("esmagadas", {}).items(), key=lambda x: -x[1])[:10]   # 10 marcados (pedido do Bruno); o Instagram aceita até 20 @ por legenda
         if len(mais) > 1:
-            linhas += ["", "🔥 Quem mais esmagou:"] + [f"{['🥇', '🥈', '🥉', '4º', '5º'][i]} {nm} · {e}" for i, (nm, e) in enumerate(mais)]
+            linhas += ["", "🔥 Quem mais esmagou:"] + [f"{['🥇', '🥈', '🥉'][i] if i < 3 else f'{i + 1}º'} {nm} · {e}" for i, (nm, e) in enumerate(mais)]
         linhas += ["", "🚀 Quer participar? Comente AURA e venha fazer parte dessa nave! Cada jogador tem seu quarto na nave 🪟",
                    "Escreva pedra, papel ou tesoura no comentário para escolher o seu time.",
                    f"⚔️ Batalha do Sigma todo dia {horario.texto_hora()} · 🏁 corrida ao vivo o dia inteiro: nexo.yt", "",
